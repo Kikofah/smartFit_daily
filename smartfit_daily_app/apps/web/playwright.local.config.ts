@@ -9,7 +9,7 @@ import { LOCAL_E2E } from './e2e-local/env';
  * Starts, in order: the Firebase Auth + Firestore emulators (in-memory, wiped
  * on every run), the Express API pointed at them, and the Vite client pointed
  * at the Auth emulator. The "demo-" project ID means the emulators can never
- * reach a real Firebase project. YouTube/Gemini keys are blanked so the server
+ * reach a real Firebase project. YouTube/Claude keys are blanked so the server
  * can't call them; specs stub the video recommendation in the browser instead.
  *
  * Needs Java 11+ for the Firestore emulator (brew install openjdk@21 — keg-only,
@@ -58,7 +58,7 @@ export default defineConfig({
         FIRESTORE_EMULATOR_HOST: FIRESTORE_EMULATOR,
         FIREBASE_AUTH_EMULATOR_HOST: AUTH_EMULATOR,
         YOUTUBE_API_KEY: '',
-        GEMINI_API_KEY: '',
+        CLAUDE_API_KEY: '',
       },
       timeout: 60_000,
       reuseExistingServer: false,

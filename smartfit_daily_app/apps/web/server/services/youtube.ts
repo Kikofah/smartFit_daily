@@ -65,7 +65,7 @@ export async function searchWorkoutVideos(query: string, excludeIds: string[] = 
   const detailsRes = await fetch(detailsUrl);
   if (!detailsRes.ok) throw new Error(`YouTube videos.list failed (${detailsRes.status}).`);
   const detailsBody = (await detailsRes.json()) as VideosListResponse;
-  // Exclude videos the owner disabled embedding on — Gemini has no way to
+  // Exclude videos the owner disabled embedding on — Claude has no way to
   // infer this from title/description, so it must be filtered here, not
   // left to the ranking prompt (see WorkoutSessionScreen's iframe embed).
   const embeddableDurationById = new Map(

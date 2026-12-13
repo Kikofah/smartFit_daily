@@ -250,18 +250,25 @@ sequenceDiagram
 
 > **อัปเดต 2026-08-31**: แก้แถว **Content Recommendation** — เดิมระบุว่า "ปัจจุบันเป็น stub คืน `501` รอเรียก
 > YouTube Data API v3 จริง" ซึ่งล้าหลังไปแล้วหลัง commit `b463436` — ตอนนี้ implement จริงและ ship แล้วเต็ม
-> รูปแบบ (เรียก YouTube Data API v3 จริง + **Gemini** ทำการจับคู่/ประเมิน) จึงแก้ข้อความให้ตรงกับพฤติกรรมจริง
+> รูปแบบ (เรียก YouTube Data API v3 จริง + **Gemini** ทำการจับคู่/ประเมิน — superseded 2026-12-13 เป็น Claude ดูหมายเหตุถัดไป) จึงแก้ข้อความให้ตรงกับพฤติกรรมจริง
 > พร้อมระบุชื่อ Gemini ในหัวข้อนี้ (ข้อยกเว้นเดียวที่อนุญาตชื่อ stack จริง) — สอดคล้องกับการแก้เนื้อหาหลัก
 > REC-1 ด้านบนที่ resolve จุดที่ยังไม่ได้ระบุเดิมเรื่อง tolerance ไปพร้อมกัน — `tech-stack.md` §6.1 เอง (ไฟล์
 > ต้นทางของภาคผนวกนี้) ยังใช้ถ้อยคำเดิมที่ล้าหลังเช่นกัน แนะนำให้รัน `tech-stack-builder` เพื่ออัปเดตแหล่งที่มา
 > จริงด้วย (ดู [log 2026-08-31](../../../05-log/20260831-log.md))
 
+> **อัปเดต 2026-12-13**: mechanical re-sync แถว **Content Recommendation** ตาม `tech-stack.md` §5/§6.1 —
+> ขั้นตอนจับคู่/ประเมินวิดีโอ (`pickBestVideo`) เปลี่ยนจาก Google Gemini (`@google/genai`, `gemini-3.6-flash`
+> — **superseded**) เป็น **Anthropic Claude** (`@anthropic-ai/sdk`, `claude-haiku-5-5`) ตามการตัดสินใจโดยตรง
+> ของผู้ใช้งาน — พฤติกรรมไม่เปลี่ยน (single-pass, guard วิดีโอ id ที่โมเดลแต่งขึ้นเอง, คำนวณ kcal ด้วย MET,
+> คำตอบที่ parse ไม่ได้คืน `null`) จึง**ไม่กระทบเนื้อหาหลัก** (sequence/state diagram/algorithm ของ REC-1/2/3/4
+> ยัง conceptual ล้วน ไม่มีชื่อโมเดล/ผู้ให้บริการ)
+
 มิเรอร์จาก [tech-stack.md § 6.1](../tech-stack.md#61-hlas-conceptual-component--expressjs--cloud-firestore-implementation)
-(อัปเดต 2026-08-30) เฉพาะ Component ที่ปรากฏในไฟล์นี้:
+(อัปเดต 2026-12-13) เฉพาะ Component ที่ปรากฏในไฟล์นี้:
 
 | Conceptual Component | Concrete Implementation |
 |---|---|
-| Content Recommendation | **Express route** `GET /api/workouts/today/recommendation`, `POST /api/workouts/today/recommendation/swap`, `POST /api/workouts/sessions` (แทนที่ Cloud Function `recommendation` เดิม — `apps/web/server/routes/content-recommendation/index.ts`) เรียก YouTube Data API v3 จริง (`search.list` + `videos.list`, สูงสุด 15 candidate ต่อครั้ง — `apps/web/server/services/youtube.ts`) แล้วส่ง candidate ให้ **Gemini** (`@google/genai`, โมเดล `gemini-3.6-flash`) ทำขั้นตอนจับคู่/ประเมินความเข้มข้น-แคลอรี่แบบ best-effort ครั้งเดียว (`apps/web/server/services/videoRecommender.ts` — ไม่มี tolerance ตัวเลขหรือ retry loop ใดๆ, ยืนยันจากโค้ดจริง 2026-08-31) เก็บผลลัพธ์ที่เลือกและ `rejectedVideoIds` เป็น embedded field `todaysRecommendation` ใน document `users/{userId}` |
+| Content Recommendation | **Express route** `GET /api/workouts/today/recommendation`, `POST /api/workouts/today/recommendation/swap`, `POST /api/workouts/sessions` (แทนที่ Cloud Function `recommendation` เดิม — `apps/web/server/routes/content-recommendation/index.ts`) เรียก YouTube Data API v3 จริง (`search.list` + `videos.list`, สูงสุด 15 candidate ต่อครั้ง — `apps/web/server/services/youtube.ts`) แล้วส่ง candidate ให้ **Anthropic Claude** (`@anthropic-ai/sdk`, โมเดล `claude-haiku-5-5`, อ่าน `CLAUDE_API_KEY`, structured outputs ผ่าน `client.messages.parse` + `zodOutputFormat(PickedVideoSchema)` — เปลี่ยน 2026-12-13 จาก Google Gemini `@google/genai`/`gemini-3.6-flash` ที่ superseded แล้ว) ทำขั้นตอนจับคู่/ประเมินความเข้มข้น-แคลอรี่แบบ best-effort ครั้งเดียว (`apps/web/server/services/videoRecommender.ts` `pickBestVideo` — ไม่มี tolerance ตัวเลขหรือ retry loop ใดๆ, guard วิดีโอ id ที่โมเดลแต่งขึ้นเอง, คำตอบที่ parse ไม่ได้คืน `null`) เก็บผลลัพธ์ที่เลือกและ `rejectedVideoIds` เป็น embedded field `todaysRecommendation` ใน document `users/{userId}` |
 | Exertion & Calorie Calculation | คำนวณ MET ที่ client (React+Vite) ตาม NFR-01/03 → **Express route** `POST /api/workouts/sessions/:sessionId/complete` (แทนที่ Cloud Function `sessionComplete` เดิม — `apps/web/server/routes/exertion-calorie/index.ts`) validate + เขียน embedded map field `actualCalorieBurn` ลง document เดียวกัน; ค่าจาก wearable (INT-3) เขียนผ่าน **Express route** `POST /api/integrations/wearable/readings` เป็น embedded map field `wearableReading` — referential existence validation ผ่าน helper กลาง `apps/web/server/assertDocExists.ts` (แทนที่แนวคิดเดิมที่ให้แต่ละ Cloud Function `get()` เองแยกกัน) |
 
 **Execution ของ algorithm**: ตาม [tech-stack.md § 4](../tech-stack.md#4-เหตุผลการเลือก-rationale)

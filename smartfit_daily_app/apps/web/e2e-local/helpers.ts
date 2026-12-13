@@ -82,7 +82,7 @@ export async function loginViaUi(page: Page, email: string): Promise<void> {
   await page.getByText('เข้าสู่ระบบ', { exact: true }).last().click();
 }
 
-/** A fixed stand-in for the YouTube+Gemini pick. An empty externalVideoId makes WorkoutSessionScreen run as a plain timer (no YouTube player). */
+/** A fixed stand-in for the YouTube+Claude pick. An empty externalVideoId makes WorkoutSessionScreen run as a plain timer (no YouTube player). */
 export const STUB_VIDEO = {
   externalVideoId: '',
   title: 'E2E คาร์ดิโอ 30 นาที',
@@ -93,7 +93,7 @@ export const STUB_VIDEO = {
   includesWarmupCooldown: false,
 };
 
-/** Stubs the only route that would reach YouTube/Gemini; everything else hits the real local API. */
+/** Stubs the only route that would reach YouTube/Claude; everything else hits the real local API. */
 export async function stubRecommendation(page: Page): Promise<void> {
   await page.route('**/api/workouts/today/recommendation', (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(STUB_VIDEO) }),

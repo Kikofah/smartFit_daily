@@ -117,7 +117,7 @@ Prototype: [05-daily-dashboard.html](../../../02-design/01-prototypes/v1/05-dail
 - **Test Steps**:
   1. เปิดหน้า Daily Dashboard
   2. สังเกตวิดีโอที่ระบบแนะนำ พร้อมความเข้มข้น/แคลอรี่โดยประมาณที่แสดง
-- **Expected Result**: ระบบส่ง candidate ทั้ง 2 รายการเข้าสู่ขั้นตอนจับคู่ด้วย AI ครั้งเดียว (Gemini) พร้อม
+- **Expected Result**: ระบบส่ง candidate ทั้ง 2 รายการเข้าสู่ขั้นตอนจับคู่ด้วย AI ครั้งเดียว (Claude `claude-haiku-5-5`) พร้อม
   บริบทอุปกรณ์ "ไม่มีอุปกรณ์" และเป้าหมายที่เหลือ 500 kcal โดยประเมินจากชื่อ/คำอธิบาย/ระยะเวลาของวิดีโอเท่านั้น
   (ไม่มี view/like count ให้ใช้) แล้วเลือก candidate **หนึ่งรายการ**ที่ดีที่สุดแบบ best-effort — เช่น (c)
   "HIIT เผาผลาญไว 20 นาที" (240 kcal ใกล้เคียง 500 kcal ที่สุดในบรรดา candidate ที่มี แม้ไม่ตรงเป๊ะ) พร้อม
@@ -363,7 +363,7 @@ Prototype: [06-workout-session.html](../../../02-design/01-prototypes/v1/06-work
 ## ความครอบคลุมโดย automated E2E
 
 เทสต์อัตโนมัติเหล่านี้รันกับ stack ในเครื่อง + Firebase Emulator (`smartfit_daily_app/apps/web/e2e-local/`, `npm run test:e2e:local` (จาก `apps/web`) — เขียนข้อมูลได้เพราะไม่แตะ
-production, วิดีโอแนะนำถูก stub ที่เบราว์เซอร์ ไม่เรียก YouTube/Gemini จริง ดู [test-plan.md §3](../test-plan.md#3-test-environment))
+production, วิดีโอแนะนำถูก stub ที่เบราว์เซอร์ ไม่เรียก YouTube/Claude จริง ดู [test-plan.md §3](../test-plan.md#3-test-environment))
 ใช้ test data ของตัวเอง (หญิง 25 ปี 60 กก. 165 ซม. ปานกลาง, ไม่มีอุปกรณ์, "กระชับสัดส่วน" → TDEE 2,085 kcal,
 เป้าเผาผลาญ 180 kcal/วัน) จึงเป็น**อีกชุด test data ของ AC เดียวกัน** ไม่ได้แทน test data ใน TC — รันทั้งบน
 desktop และมือถือ (Pixel 7) เพิ่ม 2026-09-26
@@ -372,7 +372,7 @@ desktop และมือถือ (Pixel 7) เพิ่ม 2026-09-26
 |---|---|---|
 | AC-REC-2-01 (TC-REC-2-001) | `logging.spec.ts` — วิดีโอคาร์ดิโอความเข้มข้นปานกลาง (MET 6) 60 กก. 31 นาที → หน้าผลลัพธ์แสดง 186 kcal และ server บันทึก 186 kcal | 60 กก. 31 นาที แทน 70 กก. 30 นาทีของ TC — วิดีโอถูก stub เป็น timer ธรรมดา (ไม่มี YouTube player) และใช้ `page.clock` เร่งเวลา |
 
-REC-1/REC-3/REC-4 ยังไม่มี E2E เพราะการเลือกวิดีโอเรียก YouTube/Gemini จริง ซึ่ง E2E ทั้งสองชุดตั้งใจ stub ไว้ —
+REC-1/REC-3/REC-4 ยังไม่มี E2E เพราะการเลือกวิดีโอเรียก YouTube/Claude จริง ซึ่ง E2E ทั้งสองชุดตั้งใจ stub ไว้ —
 ครอบคลุมด้วย API test ที่ `server/routes/content-recommendation/index.test.ts` แทน
 
 ## สรุปจำนวน Test Case ต่อ Feature

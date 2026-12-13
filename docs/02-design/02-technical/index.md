@@ -40,8 +40,9 @@ Questionnaire) ก่อนแนะนำเสมอ — ต้องมีค
 Vite** (`apps/web/client/`, เว็บ, ครอบคลุม core loop ทั้งหมด) + **React Native + Expo** (`apps/mobile/`,
 ตัดขอบเขตเหลือเฉพาะ INT-2/INT-3) เป็น client, **Express.js (TypeScript)** บน **Google Cloud Run** เป็น
 backend/hosting (แทนที่ Firebase Cloud Functions + Firebase Hosting เดิม) กับ **Cloud Firestore +
-Firebase Authentication** (ไม่เปลี่ยนจากการตัดสินใจ 2026-08-29) เป็น database/auth และ **Google Gemini**
-(`@google/genai`, model `gemini-3.6-flash`, เพิ่ม 2026-08-31) เป็นขั้นตอนเสริมของ YouTube Data API v3
+Firebase Authentication** (ไม่เปลี่ยนจากการตัดสินใจ 2026-08-29) เป็น database/auth และ **Anthropic Claude**
+(`@anthropic-ai/sdk`, model `claude-haiku-5-5`, env `CLAUDE_API_KEY`, เปลี่ยน 2026-12-13 แทน Google Gemini
+`gemini-3.6-flash` ที่เพิ่มเมื่อ 2026-08-31) เป็นขั้นตอนเสริมของ YouTube Data API v3
 สำหรับ ranking/ประเมินความเข้มข้นวิดีโอใน Content Recommendation — ดูรายละเอียดการ reconcile ล่าสุดที่
 `tech-stack.md` §2/§5/§6
 
