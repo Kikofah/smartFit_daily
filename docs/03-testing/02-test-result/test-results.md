@@ -4,35 +4,43 @@
 
 | รายการ | ค่า |
 |---|---|
-| วันเวลาที่รัน (ล่าสุด) | **2026-09-26 20:02:35 (+07)** |
-| รอบก่อนหน้า | 2026-09-26 14:33:38 (+07): 55/55 ผ่าน (commit `084e897`, มีแค่ unit test ของ domain) |
+| วันเวลาที่รัน (ล่าสุด) | **2026-12-15 18:58:56 (+07)** |
+| รอบก่อนหน้า | 2026-09-26 20:02:35 (+07): 110/110 ผ่าน (commit `61c067d`) · 2026-09-26 14:33:38 (+07): 55/55 ผ่าน (commit `084e897`, มีแค่ unit test ของ domain) |
 | คำสั่ง | `npm run test` (จาก `smartfit_daily_app/`) และ `npx vitest run --reporter=verbose` (จาก `apps/web/`) เพื่อดูรายละเอียดรายเทสต์ |
-| Commit | `61c067d` + การแก้ที่ยังไม่ commit ของรอบนี้ (เพิ่ม API route test และเปลี่ยน INT-1 เป็นขั้นต่ำ 7 วัน) |
-| สภาพแวดล้อม | macOS (Darwin 25.5.0), Node v22.23.2, Vitest v2.1.9 |
-| ระยะเวลา | ~1.0 วินาที |
+| Commit | `80666d9` (`main`) — ตรงกับที่ deploy เป็น Cloud Run revision `smartfit-daily-web-00009-z6f` |
+| สภาพแวดล้อม | macOS (Darwin 25.5.0), Node v22.23.2, Vitest v2.1.9, Playwright 1.63 |
+| ระยะเวลา | Vitest 3.5 วินาที · E2E ในเครื่อง 37.4 วินาที · E2E production 13.6 วินาที |
+| E2E | รันในรอบเดียวกัน — รายละเอียดราย spec อยู่ใน `smartfit_daily_app/test-results.md` |
 
 ## สรุปผลรวม
 
 | Workspace | ชนิดเทสต์ | ไฟล์เทสต์ | จำนวนเทสต์ | ผ่าน | ไม่ผ่าน |
 |---|---|---|---|---|---|
 | `apps/web` | Unit test ของ domain logic (`server/domain/`) | 8 | 57 | **57** | 0 |
-| `apps/web` | API route test (`server/routes/`, `server/middleware/`) | 7 | 53 | **53** | 0 |
+| `apps/web` | API route test (`server/routes/`, `server/middleware/`) | 8 | 55 | **55** | 0 |
+| `apps/web` | Unit test ฝั่ง client ที่ไม่ใช้ DOM (`client/src/services/`) | 1 | 3 | **3** | 0 |
+| `apps/web` | E2E ในเครื่อง + Firebase Emulator (`e2e-local/`, desktop + mobile) | 3 | 12 | **12** | 0 |
+| `apps/web` | E2E production อ่านอย่างเดียว (`e2e/`, desktop + mobile, กับ `00009-z6f`) | 2 | 14 | **14** | 0 |
 | `apps/mobile` | — | — | 0 (ยังไม่มีเทสต์ สคริปต์ `test` แค่พิมพ์ "no tests yet") | — | — |
 | `packages/shared-types` | — | — | ไม่มีสคริปต์ `test` | — | — |
-| **รวม** | | **15** | **110** | **110 ✅** | **0** |
+| **รวม** | | **22** | **141** | **141 ✅** | **0** |
 
-**ผลรวม: ผ่านทั้งหมด 110/110 ข้อ ไม่มีข้อที่ไม่ผ่าน**
+**ผลรวม: ผ่านทั้งหมด 141/141 ข้อ ไม่มีข้อที่ไม่ผ่าน** (Vitest 115 + E2E ในเครื่อง 12 + E2E production 14)
+
+> **เปลี่ยนจากรอบ 2026-09-26**: ตัวเลือกคลิปเปลี่ยนจาก Gemini เป็น Claude (`claude-haiku-5-5`) เมื่อ 2026-12-13,
+> เพิ่ม `noStore.test.ts` (1 ข้อ) และ `client/src/services/api.test.ts` (3 ข้อ) เมื่อ 2026-12-15 และ `planner-day-status`
+> เพิ่มเป็น 13 ข้อ (TC-PLN-1-005) ตั้งแต่ 2026-09-26 รอบหลัง
 
 > **API route test ทำงานอย่างไร**: เรียก Express route จริงผ่าน HTTP บน port ชั่วคราว แต่ใช้ Firestore/Auth
-> ปลอมในหน่วยความจำ (`server/test/fakeFirebase.ts`) แทน Firebase จริง และ stub YouTube Data API กับ Gemini
+> ปลอมในหน่วยความจำ (`server/test/fakeFirebase.ts`) แทน Firebase จริง และ stub YouTube Data API กับขั้นตอนเลือกคลิปด้วย AI (`pickBestVideo`, ตอนนี้คือ Claude)
 > จึงทดสอบ validation, status code, การเขียนข้อมูล, cache และกฎธุรกิจของ route ได้ แต่**ไม่ได้ทดสอบ**
 > Firestore Security Rules, พฤติกรรมจริงของ Firebase และคุณภาพการเลือกวิดีโอของ AI
 >
-> **ยังไม่มี**: UI test ของ client และเทสต์ของแอป mobile (INT-2/INT-3 pairing, Bluetooth, HealthKit/Health Connect)
+> **ยังไม่มี**: UI test ของ client ระดับ component และเทสต์ของแอป mobile (INT-2/INT-3 pairing, Bluetooth, HealthKit/Health Connect)
 >
 > ข้อความเตือน "The CJS build of Vite's Node API is deprecated" ขึ้นตอนรัน เป็นแค่คำเตือน ไม่มีผลต่อผลเทสต์
 >
-> **การแก้ระหว่างรอบนี้**: ตอนรันครั้งแรก มี 1 ข้อไม่ผ่าน (`TC-REC-2-001` ของ route) เพราะในเทสต์ผมเขียนค่า
+> **การแก้ระหว่างรอบ 2026-09-26**: ตอนรันครั้งแรก มี 1 ข้อไม่ผ่าน (`TC-REC-2-001` ของ route) เพราะในเทสต์ผมเขียนค่า
 > `source` ผิดเป็น `met_estimate` แต่โค้ดจริงใช้ `met_formula` ปัญหาอยู่ที่เทสต์ ไม่ใช่โค้ด จึงแก้ที่เทสต์แล้วรันใหม่
 
 ---
@@ -185,7 +193,7 @@
 
 ### 10. `content-recommendation/index.test.ts`: แนะนำวิดีโอ เปลี่ยนวิดีโอ และสร้าง session (REC-1, REC-3, REC-4), 11 ข้อ ✅
 
-YouTube Data API และ Gemini ถูก stub เทสต์นี้ตรวจตรรกะของ route เอง
+YouTube Data API และ `pickBestVideo` (Claude) ถูก stub เทสต์นี้ตรวจตรรกะของ route เอง
 
 | # | เทสต์ | ทดสอบอะไร | ผล |
 |---|---|---|---|
@@ -212,7 +220,7 @@ YouTube Data API และ Gemini ถูก stub เทสต์นี้ตร�
 | 5 | TC-PLN-3-001 | 500/500 kcal พอดี → completed, streak 1 | ✅ ผ่าน |
 | 6 | accumulate | session ที่ 2 ในวันเดียวกัน → บวกนาทีและแคลอรี่เพิ่ม ไม่เขียนทับ (45 นาที, 550 kcal → completed) | ✅ ผ่าน |
 
-### 12. `planner-day-status/index.test.ts`: ปฏิทินรายสัปดาห์และ Cheat/Rest Day (PLN-1, PLN-2), 12 ข้อ ✅
+### 12. `planner-day-status/index.test.ts`: ปฏิทินรายสัปดาห์และ Cheat/Rest Day (PLN-1, PLN-2), 13 ข้อ ✅
 
 | # | เทสต์ | ทดสอบอะไร | ผล |
 |---|---|---|---|
@@ -221,6 +229,7 @@ YouTube Data API และ Gemini ถูก stub เทสต์นี้ตร�
 | 3 | TC-PLN-1-004 | วันในอดีตที่มี log → read-only ส่วนวันในอดีตที่ไม่มี log และวันนี้ → แก้ได้ | ✅ ผ่าน |
 | 4 | TC-PLN-1-001 | กำหนดกิจกรรมของวันนี้ (ยังไม่มี log) | ✅ ผ่าน |
 | 5 | TC-PLN-1-002 | วางแผนวันในอนาคตล่วงหน้า | ✅ ผ่าน |
+| 5a | TC-PLN-1-005 | ไม่เลือกประเภทกิจกรรม ("ปล่อยว่าง" หรือบันทึกแค่ Cheat/Rest) → กลับเป็นอัตโนมัติ และล้างแผนเดิม | ✅ ผ่าน |
 | 6 | TC-PLN-1-004 | แก้แผนวันในอดีตที่มี log → 409 แผนไม่เปลี่ยน | ✅ ผ่าน |
 | 7 | TC-PLN-2-001 | ตั้ง Rest Day วันนี้ (ยังไม่มี log) → วันนั้นเป็น completed และคำนวณ streak ใหม่ | ✅ ผ่าน |
 | 8 | TC-PLN-2-004 | ตั้ง Cheat Day ทับ log วันนี้ที่ incomplete → completed ชนะ แคลอรี่เดิมยังอยู่ | ✅ ผ่าน |
@@ -256,21 +265,36 @@ YouTube Data API และ Gemini ถูก stub เทสต์นี้ตร�
 | 2 | bad token | token ไม่ถูกต้องหรือหมดอายุ → 401 | ✅ ผ่าน |
 | 3 | valid token | token ถูกต้อง → ผ่านไปได้ และตั้ง `req.userId` ตาม token | ✅ ผ่าน |
 
+### 16. `middleware/noStore.test.ts`: คำตอบ API ไม่ถูกเก็บใน cache ร่วม (เพิ่ม 2026-12-15), 1 ข้อ ✅
+
+| # | เทสต์ | ทดสอบอะไร | ผล |
+|---|---|---|---|
+| 1 | no-store | ตั้ง `Cache-Control: private, no-store` แล้วส่งต่อ — กันบั๊กที่ CDN ของ Firebase Hosting เก็บ `GET /api/profile` ของผู้ใช้คนหนึ่งไปตอบให้อีกคน | ✅ ผ่าน |
+
+### 17. `client/src/services/api.test.ts`: อ่านข้อมูลหลังการบันทึกที่ค้างอยู่ (read-your-writes, เพิ่ม 2026-12-15), 3 ข้อ ✅
+
+| # | เทสต์ | ทดสอบอะไร | ผล |
+|---|---|---|---|
+| 1 | GET รอ POST | `POST …/complete` ที่ไม่ได้ await แล้ว `GET /logs/{today}` ทันที → GET ส่งหลัง POST เสร็จ ได้ค่าใหม่ (บั๊ก Dashboard ค่าเก่าหลังจบเซสชัน) | ✅ ผ่าน |
+| 2 | write ล้มเหลว | POST ได้ 500 → GET ถัดไปยังทำงาน ไม่ค้าง | ✅ ผ่าน |
+| 3 | ไม่มี write ค้าง | GET ส่งทันที | ✅ ผ่าน |
+
 ---
 
 ## ข้อที่ไม่ผ่าน
 
-**ไม่มี**: ทั้ง 110 ข้อผ่านทั้งหมดในรอบล่าสุด (ข้อที่ไม่ผ่านตอนรันครั้งแรกเกิดจากค่าที่เขียนผิดในเทสต์ ดูหมายเหตุในหัวข้อสรุปผลรวม)
+**ไม่มี**: ทั้ง 141 ข้อผ่านทั้งหมดในรอบล่าสุด (2026-12-15) ข้อที่เคยไม่ผ่านในรอบ 2026-09-26 แก้แล้วทั้งหมด ดูหมายเหตุในหัวข้อสรุปผลรวม และ "ข้อที่เคยไม่ผ่าน" ใน `smartfit_daily_app/test-results.md`
 
 ## ข้อสังเกต / สิ่งที่ยังไม่ได้ทดสอบ
 
 - **ครอบคลุมแล้ว (อย่างน้อยระดับ API หรือ domain)**: ONB-0 (ลืมรหัสผ่าน, การยืนยัน session), ONB-1, ONB-2, ONB-3,
   REC-1, REC-2, REC-3, REC-4, PLN-1, PLN-2, PLN-3, PLN-4, INT-0, INT-1, INT-3 (ส่วน domain)
+- **ครอบคลุมด้วย E2E แล้ว**: สมัคร/เข้าสู่ระบบ ONB-0, onboarding ONB-1→ONB-3, planner PLN-1/PLN-2, บันทึกผล REC-2→PLN-3→PLN-4 (E2E ในเครื่อง) และหน้า login/redirect (E2E production)
 - **ยังไม่มี automated test**: INT-2 (การซิงค์ตาชั่งผ่าน Bluetooth อยู่ในแอป mobile), route ของ pairing/integration-gateway,
-  การสมัคร/เข้าสู่ระบบ ONB-0 (เรียก Firebase Auth SDK ตรงจาก client) และ flow UI ทั้งหมด
+  E2E ของ REC-1/REC-3/REC-4 (การเลือกคลิปด้วย YouTube/Claude จริงถูก stub ไว้) และ UI test ระดับ component
 - **แอป mobile** (`apps/mobile`) ยังไม่มีเทสต์ สคริปต์ `test` คืนค่าสำเร็จเสมอ
 
-## Static checks (รันล่าสุด 2026-09-26 หลังเพิ่ม API route test)
+## Static checks (รันล่าสุด 2026-12-15 ที่ commit `80666d9`)
 
 | คำสั่ง | ขอบเขต | ผล |
 |---|---|---|

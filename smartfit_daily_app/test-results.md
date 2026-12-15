@@ -1,19 +1,28 @@
 # ผลการรันเทสต์ — smartFit_daily
 
-**อัปเดตล่าสุด:** 2026-09-26 22:03 (เวลาไทย, UTC+7) — รอบที่ 4 รันใหม่ทั้งหมดที่ commit `ce03139` หลังเพิ่ม E2E ชุด
-ในเครื่อง (onboarding / planner / บันทึกผล) และแก้ bug planner แล้ว deploy ขึ้น Cloud Run revision
-`smartfit-daily-web-00006-ncw`
+**อัปเดตล่าสุด:** 2026-12-15 18:59 (เวลาไทย, UTC+7) — รอบที่ 5 รันใหม่ทั้งหมดที่ commit `80666d9` (`main`) หลัง
+เปลี่ยนตัวเลือกคลิปจาก Gemini เป็น Claude (`claude-haiku-5-5`), แก้ API ให้ส่ง `Cache-Control: private, no-store`
+และแก้ Dashboard แสดงแคลอรี่ค่าเก่าหลังจบเซสชัน — production คือ Cloud Run revision `smartfit-daily-web-00009-z6f`
 
 | ชุดเทสต์ | เครื่องมือ | เวลาที่รัน | ผล |
 |---|---|---|---|
-| Unit / API route tests (`apps/web/server/**/*.test.ts`) | Vitest | 22:02:46 (ใช้เวลา 0.8 วินาที) | ✅ ผ่าน 111/111 (15 ไฟล์) |
-| E2E ในเครื่อง + Firebase Emulator (`apps/web/e2e-local/*.spec.ts`) | Playwright | 22:02:48 (ใช้เวลา 19.4 วินาที) | ✅ ผ่าน 12/12 (onboarding 2 + planner 2 + บันทึกผล 2 เทสต์ × desktop/mobile) |
-| E2E production อ่านอย่างเดียว (`apps/web/e2e/*.spec.ts`) กับ `https://smartfit-daily.web.app` | Playwright | 22:03:08 (ใช้เวลา 11.3 วินาที) | ✅ ผ่าน 14/14 (smoke 3 + login 4 เทสต์ × desktop/mobile) |
+| Unit / API route tests (`apps/web/server/**/*.test.ts`, `apps/web/client/**/*.test.ts`) | Vitest | 18:58:56 (ใช้เวลา 3.5 วินาที) | ✅ ผ่าน 115/115 (17 ไฟล์) |
+| E2E ในเครื่อง + Firebase Emulator (`apps/web/e2e-local/*.spec.ts`) | Playwright | 18:59:01 (ใช้เวลา 37.4 วินาที) | ✅ ผ่าน 12/12 (onboarding 2 + planner 2 + บันทึกผล 2 เทสต์ × desktop/mobile) |
+| E2E production อ่านอย่างเดียว (`apps/web/e2e/*.spec.ts`) กับ `https://smartfit-daily.web.app` | Playwright | 18:59:39 (ใช้เวลา 13.6 วินาที) | ✅ ผ่าน 14/14 (smoke 3 + login 4 เทสต์ × desktop/mobile) |
 | `apps/mobile` | — | — | ไม่มีเทสต์ (สคริปต์ `test` แค่พิมพ์ว่า "no tests yet") |
 
-**รวม: ผ่าน 137 จาก 137** (unit/API 111 + E2E ในเครื่อง 12 + E2E production 14) — **ไม่มีข้อที่ไม่ผ่านในรอบนี้**
+**รวม: ผ่าน 141 จาก 141** (unit/API 115 + E2E ในเครื่อง 12 + E2E production 14) — **ไม่มีข้อที่ไม่ผ่านในรอบนี้**
 
-### ประวัติการรันวันนี้
+Static checks รอบนี้: `npm run typecheck` (ทุก workspace) ไม่มี error และ `npm run lint` ผ่าน
+สภาพแวดล้อม: macOS (Darwin 25.5.0), Node v22.23.2, Vitest v2.1.9, Playwright 1.63
+
+### ประวัติการรัน
+
+| รอบ | วันเวลา | ผล |
+|---|---|---|
+| 5 | 2026-12-15 18:58–18:59 | unit 115/115, E2E ในเครื่อง 12/12, E2E production 14/14 (กับ `00009-z6f`) — เทสต์ใหม่ 4 ข้อ: `noStore.test.ts` 1 ข้อ และ `client/src/services/api.test.ts` 3 ข้อ |
+
+#### 2026-09-26
 
 | รอบ | เวลา | ผล |
 |---|---|---|
@@ -76,7 +85,7 @@ revision `00006-ncw`
 
 ---
 
-## 1. E2E production (Playwright, อ่านอย่างเดียว) — รัน 22:03:08 กับ revision `00006-ncw`
+## 1. E2E production (Playwright, อ่านอย่างเดียว) — รัน 2026-12-15 18:59:39 กับ revision `00009-z6f`
 
 เทสต์แต่ละข้อรัน 2 รอบ คือบน Desktop Chrome และบนมือถือ (Pixel 7)
 
@@ -88,7 +97,7 @@ revision `00006-ncw`
 | signed-out visitor can reach the welcome screen and open login | ผู้ใช้ที่ยังไม่ล็อกอินเห็นปุ่ม "สมัครสมาชิก" ที่หน้า `/welcome` และกด "มีบัญชีอยู่แล้ว? เข้าสู่ระบบ" แล้วไปถึงหน้า `/login` | ✅ | ✅ |
 | API rejects requests without a session (ONB-0 / REQ-15) | เรียก `GET /api/profile` โดยไม่ล็อกอิน แล้ว server ตอบ 401 (ปฏิเสธ) | ✅ | ✅ |
 
-### `e2e/login.spec.ts` (ใหม่ — ONB-0 / REQ-15)
+### `e2e/login.spec.ts` (ONB-0 / REQ-15)
 
 | เทสต์ | ทดสอบอะไร | Desktop | Mobile |
 |---|---|---|---|
@@ -99,11 +108,11 @@ revision `00006-ncw`
 
 ---
 
-## 2. E2E ในเครื่อง + Firebase Emulator (Playwright) — รัน 22:02:48
+## 2. E2E ในเครื่อง + Firebase Emulator (Playwright) — รัน 2026-12-15 18:59:01
 
 รันกับ Auth/Firestore emulator (project `demo-smartfit` ต่อ project จริงไม่ได้) + Express API + Vite ที่ Playwright
 เปิดเอง ข้อมูลอยู่ในหน่วยความจำและหายหลังรันจบ จึงทดสอบ flow ที่เขียนข้อมูลได้ วิดีโอแนะนำถูก stub ที่เบราว์เซอร์
-(ไม่เรียก YouTube/Gemini) ผู้ใช้ทดสอบ: หญิง 25 ปี 60 กก. 165 ซม. ปานกลาง, ไม่มีอุปกรณ์, "กระชับสัดส่วน" →
+(ไม่เรียก YouTube/Claude) ผู้ใช้ทดสอบ: หญิง 25 ปี 60 กก. 165 ซม. ปานกลาง, ไม่มีอุปกรณ์, "กระชับสัดส่วน" →
 เป้าเผาผลาญ 180 kcal/วัน
 
 | เทสต์ | ทดสอบอะไร | Desktop | Mobile |
@@ -117,10 +126,11 @@ revision `00006-ncw`
 
 ---
 
-## 3. Unit & API route tests (Vitest) — รัน 22:02:46
+## 3. Unit & API route tests (Vitest) — รัน 2026-12-15 18:58:56
 
-ผ่านครบ 111/111 (ก่อนแก้เทสต์ flaky ในรอบที่ 2 `forgotPassword.test.ts` › missing email → 400 เคยไม่ผ่าน
-2 จาก 16 รอบ ดู [ข้อที่เคยไม่ผ่าน](#ข้อที่เคยไม่ผ่าน))
+ผ่านครบ 115/115 จาก 17 ไฟล์ (รอบ 2026-09-26 มี 111 ข้อ รอบนี้เพิ่ม `noStore.test.ts` 1 ข้อ และ
+`client/src/services/api.test.ts` 3 ข้อ) ตั้งแต่รอบนี้ `vitest.config.ts` รวมเทสต์ฝั่ง client (`client/**/*.test.ts`)
+ด้วย ส่วนการเลือกคลิปในเทสต์ของ route stub `pickBestVideo` ไว้ ซึ่งตอนนี้เรียก Claude แทน Gemini
 
 ### 3.1 Domain logic (สูตรคำนวณและกฎทางธุรกิจ)
 
@@ -231,6 +241,22 @@ revision `00006-ncw`
 | token ผิดหรือหมดอายุ | ตอบ 401 | ✅ |
 | token ถูกต้อง | ผ่านได้ และตั้ง `req.userId` จาก token | ✅ |
 
+#### `server/middleware/noStore.test.ts` — คำตอบของ API ต้องไม่ถูกเก็บใน cache ที่ใช้ร่วมกัน (ใหม่ 2026-12-15)
+
+| เทสต์ | ทดสอบอะไร | ผล |
+|---|---|---|
+| ตั้ง header | ตั้ง `Cache-Control: private, no-store` แล้วส่งต่อให้ route ถัดไป — กันบั๊กที่ CDN ของ Firebase Hosting เก็บ `GET /api/profile` ของผู้ใช้คนหนึ่งไปตอบให้อีกคน | ✅ |
+
+### 3.2.1 Client (ไม่ใช้ DOM)
+
+#### `client/src/services/api.test.ts` — การอ่านข้อมูลรอการบันทึกที่ค้างอยู่ (read-your-writes, ใหม่ 2026-12-15)
+
+| เทสต์ | ทดสอบอะไร | ผล |
+|---|---|---|
+| GET ระหว่าง POST ค้าง | ส่ง `POST …/complete` โดยไม่ await แล้วเรียก `GET /logs/{today}` ทันที → GET ถูกส่งหลัง POST เสร็จเท่านั้น และได้ค่าใหม่ — บั๊กที่ Dashboard แสดงแคลอรี่ค่าเก่าหลังจบเซสชัน | ✅ |
+| write ล้มเหลว | POST ได้ 500 แล้ว GET ถัดไปยังทำงานได้ ไม่ค้าง | ✅ |
+| ไม่มี write ค้าง | GET ถูกส่งทันที | ✅ |
+
 ### 3.3 API routes (จำลอง Firestore, YouTube และ AI — ไม่แตะระบบจริง)
 
 #### `server/routes/account-session/forgotPassword.test.ts` — `POST /api/forgot-password` (ONB-0 / REQ-16)
@@ -311,6 +337,7 @@ revision `00006-ncw`
 - เทสต์ flaky 1 ข้อ (`forgotPassword.test.ts` › missing email → 400) ปัญหาอยู่ที่ตัวช่วยทดสอบ `testApp.ts` ไม่ใช่ route — แก้แล้ว รันซ้ำ 50 รอบผ่านครบ
 - Unit/API tests จำลอง Firestore, YouTube และ AI ไว้ทั้งหมด จึงไม่ได้ทดสอบการเชื่อมต่อกับระบบจริง
 - E2E production อ่านอย่างเดียว (ไม่สมัครหรือเขียนข้อมูล) จึงครอบคลุมแค่หน้าที่ไม่ต้องล็อกอินและการ login — flow ที่เขียนข้อมูล (onboarding, planner, บันทึกผล) ทดสอบด้วย E2E ในเครื่องแทน การแก้ bug planner บนเว็บจริงจึงยังไม่ได้ยืนยันด้วย E2E
-- E2E ยังไม่ครอบคลุม REC-1/REC-3/REC-4 (การเลือกวิดีโอเรียก YouTube/Gemini จริงซึ่ง E2E stub ไว้) และ INT-0 ถึง INT-3
+- E2E ยังไม่ครอบคลุม REC-1/REC-3/REC-4 (การเลือกวิดีโอเรียก YouTube/Claude จริงซึ่ง E2E stub ไว้) และ INT-0 ถึง INT-3
+- การแก้ Dashboard ค่าเก่า (`api.test.ts`) ทดสอบระดับ unit เท่านั้น E2E ชุดใดยังไม่ได้ตรวจลำดับคำขอนี้ — ตรวจด้วยมือบนเว็บจริงแล้วหลัง deploy `00009-z6f` (59 → เล่น 70 วินาที +5 → Dashboard แสดง 64 kcal ทันทีโดยไม่ต้อง reload) ดู `docs/05-log/20261215-log.md`
 - `apps/mobile` (INT-2/INT-3) ยังไม่มีเทสต์เลย
-- รอบนี้ไม่ได้รัน `npm run typecheck` และ `npm run lint` เพราะไม่ใช่เทสต์
+- รอบ 5 รัน `npm run typecheck` และ `npm run lint` ด้วย ผ่านทั้งคู่
