@@ -65,8 +65,7 @@ validate a token's audience claim even before it gets to the credentials check.
 
 `GET`/`POST /workouts/today/recommendation` (the daily YouTube video pick) needs two more keys in
 `apps/web/.env` beyond Firebase — `YOUTUBE_API_KEY` (YouTube Data API v3, Google Cloud Console) and
-`GEMINI_API_KEY` (Google AI Studio, aistudio.google.com — separate from a Gemini Advanced/Google One
-subscription, which doesn't grant API access). Without them the route fails gracefully (a caught
+`CLAUDE_API_KEY` (an Anthropic API key from the Claude Console, console.anthropic.com). Without them the route fails gracefully (a caught
 error, not a crash) and the dashboard shows its loading/error state instead of a video. See
 `apps/web/.env.example`'s inline comments for exactly where to get each key.
 
@@ -114,7 +113,7 @@ and [`DESIGN.md`](docs/02-design/01-prototypes/DESIGN.md), sharing a component l
 wired to real `apps/web/server` routes backed by Firestore rather than mock data:
 
 - **REC-1/REC-3** (video recommendation, `GET`/`POST` under `/workouts/today/recommendation`) —
-  YouTube Data API v3 supplies candidates (embeddable ones only), Google Gemini (`gemini-3.6-flash`)
+  YouTube Data API v3 supplies candidates (embeddable ones only), Claude (`claude-haiku-5-5`)
   ranks/picks the best match and estimates its intensity/calories, cached per user per day. The
   workout-session screen plays the real pick back via the official YouTube IFrame Player API, with
   the session timer pausing/resuming in sync with the video's own play/pause state.

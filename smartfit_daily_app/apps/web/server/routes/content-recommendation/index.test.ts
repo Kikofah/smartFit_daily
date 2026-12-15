@@ -6,7 +6,7 @@ import { pickBestVideo, type PickedVideo } from '../../services/videoRecommender
 import { router } from './index';
 
 vi.mock('../../firebaseAdmin', () => import('../../test/fakeFirebase'));
-// External boundaries (YouTube Data API, Gemini) are stubbed — these tests
+// External boundaries (YouTube Data API, Claude) are stubbed — these tests
 // cover the route's own logic: query building, caching, exclusions, Cheat/Rest.
 vi.mock('../../services/youtube', () => ({ searchWorkoutVideos: vi.fn() }));
 vi.mock('../../services/videoRecommender', () => ({ pickBestVideo: vi.fn() }));

@@ -334,7 +334,7 @@ Prototype: [05-daily-dashboard.html](../../../02-design/01-prototypes/v1/05-dail
 ## ความครอบคลุมโดย automated E2E
 
 เทสต์อัตโนมัติเหล่านี้รันกับ stack ในเครื่อง + Firebase Emulator (`smartfit_daily_app/apps/web/e2e-local/`, `npm run test:e2e:local` (จาก `apps/web`) — เขียนข้อมูลได้เพราะไม่แตะ
-production, วิดีโอแนะนำถูก stub ที่เบราว์เซอร์ ไม่เรียก YouTube/Gemini จริง ดู [test-plan.md §3](../test-plan.md#3-test-environment))
+production, วิดีโอแนะนำถูก stub ที่เบราว์เซอร์ ไม่เรียก YouTube/Claude จริง ดู [test-plan.md §3](../test-plan.md#3-test-environment))
 ใช้ test data ของตัวเอง (หญิง 25 ปี 60 กก. 165 ซม. ปานกลาง, ไม่มีอุปกรณ์, "กระชับสัดส่วน" → TDEE 2,085 kcal,
 เป้าเผาผลาญ 180 kcal/วัน) จึงเป็น**อีกชุด test data ของ AC เดียวกัน** ไม่ได้แทน test data ใน TC — รันทั้งบน
 desktop และมือถือ (Pixel 7) เพิ่ม 2026-09-26

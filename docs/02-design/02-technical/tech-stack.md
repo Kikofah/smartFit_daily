@@ -3,7 +3,17 @@
 - **ประเภทเอกสาร:** Tech Stack — Concrete/Stack-Specific
 - **สถานะเอกสาร:** Draft
 - **วันที่สร้าง:** 2026-08-28
-- **อัปเดตล่าสุด:** 2026-09-26 — บันทึก region ที่ provision จริงเป็นทางการ (ผู้ใช้ยืนยันผ่าน ask-user
+- **อัปเดตล่าสุด:** 2026-12-13 — **เปลี่ยน Video Ranking Model ของ Content Recommendation (REC-1/REC-4)
+  จาก Google Gemini เป็น Anthropic Claude** ตามการตัดสินใจโดยตรงของผู้ใช้งานเมื่อวันเดียวกัน (implement
+  ในโค้ดแล้ว — `apps/web/server/services/videoRecommender.ts` `pickBestVideo`): `@google/genai` (model
+  `gemini-3.6-flash`, env `GEMINI_API_KEY`) → **`@anthropic-ai/sdk` (model `claude-haiku-5-5`, env
+  `CLAUDE_API_KEY`)** ใช้ structured outputs (`client.messages.parse` + `zodOutputFormat(PickedVideoSchema)`)
+  กับ zod schema เดิม — พฤติกรรมอื่นไม่เปลี่ยน (guard id วิดีโอที่โมเดลแต่งขึ้นเอง, คำนวณ kcal ด้วย MET,
+  single-pass) เป็นการเปลี่ยนตัวเลือก stack จริง แต่ผู้ใช้ตัดสินใจเองแล้วโดยชัดแจ้ง จึงไม่รัน Discovery
+  Questionnaire/ask-user ซ้ำ — แก้หัวข้อ 3/4/5/6.1/8 โดย**คงประวัติการตัดสินใจ Gemini (2026-08-31) ไว้ใน
+  สถานะ superseded** ไม่ลบทิ้ง — ข้อแลกเปลี่ยนที่ทราบ: Claude Haiku ไม่มี free tier ต้องเปิด billing — ดู log
+  [2026-12-13](../../05-log/20261213-log.md)
+- **อัปเดตก่อนหน้า (2026-09-26):** บันทึก region ที่ provision จริงเป็นทางการ (ผู้ใช้ยืนยันผ่าน ask-user
   protocol เลือก "record as official"): **`asia-southeast1` (สิงคโปร์)** ทั้ง Firestore `(default)`
   (`FIRESTORE_NATIVE`, project `smartfit-daily`) และ Cloud Run service `smartfit-daily-web` — ปิดหัวข้อ 7
   ข้อ 3 เป็น RESOLVED และแก้ย่อหน้า PDPA ในหัวข้อ 4 ให้ระบุ region จริง ไม่ใช่การเปลี่ยนตัวเลือก stack
@@ -53,6 +63,7 @@
   ปกติไม่ต้องรัน Discovery Questionnaire: (1) เพิ่ม **Google Gemini** (`@google/genai` SDK, model
   `gemini-3.6-flash`) เป็นเทคโนโลยีจริงที่เลือกแล้วสำหรับขั้นตอน ranking/ประเมินความเข้มข้นของวิดีโอใน
   Content Recommendation (REC-1/REC-4) — เป็นขั้นตอนเสริมต่อจาก YouTube Data API v3 search ไม่ใช่แทนที่
+  (**superseded 2026-12-13**: เปลี่ยนเป็น Anthropic Claude `claude-haiku-5-5` แล้ว — ดูรายการ "อัปเดตล่าสุด")
   (ผู้ใช้ยืนยันก่อนรันรอบนี้ว่าเป็นการบันทึกการตัดสินใจที่ทำและ ship ไปแล้วจริง ไม่ใช่จุดที่ต้องเลือกใหม่ — ดู
   หัวข้อ 3/4/5) (2) แก้แถว **Content Recommendation** และ **Insights & Forecast** ในหัวข้อ 6.1 ที่ยังเขียนว่า
   เป็น stub/รอ implement ทั้งที่ ship จริงและทำงานเต็มรูปแบบแล้ว พร้อมเพิ่ม operation ใหม่
@@ -195,7 +206,7 @@ Authentication) **ไม่เปลี่ยน** เพราะยังค�
 | **Database**                | Cloud Firestore (NoSQL document database, managed โดย Firebase) — **ไม่เปลี่ยน**, เข้าถึงผ่าน Firebase Admin SDK จาก Express แทน Cloud Functions runtime |
 | **Authentication**          | Firebase Authentication — email/password + Google OAuth + Sign in with Apple — **ไม่เปลี่ยน** เพิ่มกลไก pairing-code handoff ใหม่ (Firestore `pairingCodes/{code}` + `auth.createCustomToken`) สำหรับ `apps/mobile` ที่ไม่มีหน้าจอ auth ของตัวเอง (ดูหัวข้อ 6.1) |
 | **Hosting/Infra**           | **Google Cloud Run** — เปลี่ยนจาก Firebase Hosting + Cloud Functions (2026-08-30, ยืนยันจากผู้ใช้หลัง mini Discovery Questionnaire — ดูหัวข้อ 2) — deploy container image เดียว (Dockerfile) ครอบคลุมทั้ง Express + built client, autoscale-to-zero, ใช้ Application Default Credentials ใน GCP project เดียวกับ Firestore/Firebase Auth |
-| **Third-party Integration** | YouTube Data API v3 (เรียกจาก Express, `apps/web/server/services/youtube.ts`, อ่าน `YOUTUBE_API_KEY`) เป็นแหล่งค้นหาวิดีโอผู้สมัคร (candidate search) ให้ REC-1/REC-4 — **เพิ่มใหม่ 2026-08-31 (ยืนยันเป็นการบันทึกข้อเท็จจริงที่ ship แล้ว ไม่ใช่จุดตัดสินใจใหม่):** **Google Gemini** (`@google/genai` SDK, model `gemini-3.6-flash`, `apps/web/server/services/videoRecommender.ts`, อ่าน `GEMINI_API_KEY` หรือ `GOOGLE_API_KEY`) เป็นขั้นตอน**เสริม**ต่อจาก YouTube search — ใช้จัดอันดับ/เลือกวิดีโอที่ตรงเป้าหมายแคลอรี่คงเหลือ/อุปกรณ์ที่สุด 1 รายการ พร้อมประเมิน intensity/แคลอรี่โดยประมาณจาก title+description+duration (ไม่ใช่การแทนที่ YouTube Data API v3), `react-native-health` (Apple HealthKit), `react-native-health-connect` (Google Health Connect), `react-native-ble-plx` (Bluetooth สมาร์ตสเกล) — 3 ตัวหลังอยู่ใน `apps/mobile` เท่านั้น ไม่เปลี่ยนจากเดิม |
+| **Third-party Integration** | YouTube Data API v3 (เรียกจาก Express, `apps/web/server/services/youtube.ts`, อ่าน `YOUTUBE_API_KEY`) เป็นแหล่งค้นหาวิดีโอผู้สมัคร (candidate search) ให้ REC-1/REC-4 — **เปลี่ยน 2026-12-13 (การตัดสินใจโดยตรงของผู้ใช้):** **Anthropic Claude** (`@anthropic-ai/sdk`, model `claude-haiku-5-5`, `apps/web/server/services/videoRecommender.ts`, อ่าน `CLAUDE_API_KEY` ส่งเข้า `new Anthropic({ apiKey })` ตรงๆ, สร้าง client แบบ lazy, ใช้ structured outputs `client.messages.parse` + `zodOutputFormat(PickedVideoSchema)`) แทน Google Gemini (`@google/genai`, `gemini-3.6-flash`, `GEMINI_API_KEY` — เลือกไว้ 2026-08-31, superseded) เป็นขั้นตอน**เสริม**ต่อจาก YouTube search — ใช้จัดอันดับ/เลือกวิดีโอที่ตรงเป้าหมายแคลอรี่คงเหลือ/อุปกรณ์ที่สุด 1 รายการ พร้อมประเมิน intensity/แคลอรี่โดยประมาณจาก title+description+duration (ไม่ใช่การแทนที่ YouTube Data API v3), `react-native-health` (Apple HealthKit), `react-native-health-connect` (Google Health Connect), `react-native-ble-plx` (Bluetooth สมาร์ตสเกล) — 3 ตัวหลังอยู่ใน `apps/mobile` เท่านั้น ไม่เปลี่ยนจากเดิม |
 | **CI/CD & Dev Tooling**     | GitHub Actions (`.github/workflows/ci.yml` — lint/typecheck/test ทุก workspace, ยังไม่มี deploy step), EAS Build + EAS Submit (เฉพาะ `apps/mobile` ตอนนี้), gcloud/Cloud Build build+deploy container image ไป Cloud Run สำหรับ `apps/web` (ยังไม่ได้ wire เข้า CI — ดูหัวข้อ 7) |
 
 ## 4. เหตุผลการเลือก (Rationale)
@@ -249,8 +260,21 @@ Authentication) **ไม่เปลี่ยน** เพราะยังค�
   autoscale-to-zero เข้ากับงบ MVP จำกัดมาก (ไม่มี traffic ก็ไม่มีค่าใช้จ่าย) — ยังคงอยู่ใน Firebase/Google
   Cloud ecosystem เดียวตามหลักการ "ย้ายทั้งระบบไป Firebase ecosystem" เดิม (2026-08-29) เพียงแค่เปลี่ยนว่า
   compute layer ไหนรัน business logic เอง
-- **Google Gemini (`@google/genai`, model `gemini-3.6-flash`) สำหรับ video ranking ของ Content
-  Recommendation — เพิ่มใหม่ 2026-08-31 (บันทึกการตัดสินใจที่ทีม implement/ship ไปแล้วจริง ไม่ใช่จุด
+- **Anthropic Claude (`@anthropic-ai/sdk`, model `claude-haiku-5-5`) สำหรับ video ranking ของ Content
+  Recommendation — เปลี่ยน 2026-12-13 (แทน Google Gemini)**: เป็นการตัดสินใจโดยตรงของผู้ใช้งาน (implement
+  ในโค้ดแล้ว) — Haiku เป็น tier เร็ว/ราคาถูกของ Claude เทียบเท่าตำแหน่งของ Flash ในฝั่ง Gemini จึงคงหลักการ
+  เดิมว่าใช้โมเดล tier เล็กก็เพียงพอสำหรับงาน ranking ผู้สมัครไม่กี่รายการต่อครั้ง — หน้าที่ของขั้นตอนนี้
+  ไม่เปลี่ยน (เลือกวิดีโอที่ดีที่สุด 1 รายการ + ประเมิน `activityType`/`intensity`/`estimatedKcal`/
+  `includesWarmupCooldown` แบบ best-effort, single-pass) ใช้ structured outputs (`client.messages.parse` +
+  `zodOutputFormat`) กับ zod schema `PickedVideoSchema` เดิม, guard วิดีโอ id ที่โมเดลแต่งขึ้นเองและการ
+  คำนวณ kcal ด้วย MET ไม่เปลี่ยน, `Anthropic.APIError` (auth/network) ถูก rethrow ให้ error handling ของ
+  route จัดการ ส่วนคำตอบที่ parse ไม่ได้คืน `null` เหมือนเดิม — **ข้อแลกเปลี่ยนที่ทราบและผู้ใช้ยอมรับ**:
+  ต่างจาก Gemini Flash ตรงที่ Claude Haiku **ไม่มี free tier ต้องเปิด billing** ซึ่งเบี่ยงจาก Budget/Scale
+  tier "งบจำกัดมาก" ที่เป็นเหตุผลหลักของการเลือก Gemini Flash ครั้งก่อน (ดูบูลเลตถัดไป) — env var
+  `CLAUDE_API_KEY` อยู่ใน `apps/web/.env.example` แล้ว, การ deploy Cloud Run ต้องตั้ง
+  `--set-env-vars CLAUDE_API_KEY=...` (ยังไม่ได้ redeploy ณ 2026-12-13 — ดูหัวข้อ 7)
+- **[Superseded 2026-12-13] Google Gemini (`@google/genai`, model `gemini-3.6-flash`) สำหรับ video ranking
+  ของ Content Recommendation — เพิ่มใหม่ 2026-08-31 (บันทึกการตัดสินใจที่ทีม implement/ship ไปแล้วจริง ไม่ใช่จุด
   ตัดสินใจใหม่ที่ต้องเทียบเชิงปริมาณ — ผู้ใช้ยืนยันก่อนรันรอบนี้)**: YouTube Data API v3 (`services/
   youtube.ts`) คืนเฉพาะ title/description/duration ต่อวิดีโอ ไม่มี field เชิงโครงสร้างสำหรับ "แคลอรี่ที่
   เผาผลาญ"/ความเข้มข้นให้ filter ตรงๆ เลย — ทีมจึงเพิ่ม Gemini เป็นขั้นตอนที่สองต่อจาก YouTube search (ไม่ใช่
@@ -264,7 +288,8 @@ Authentication) **ไม่เปลี่ยน** เพราะยังค�
   filtering ไม่พึ่ง AI เลย) ไม่ได้ถูกประเมินเชิงปริมาณอย่างเป็นทางการในเอกสารนี้ เพราะนี่เป็นการบันทึกย้อนหลัง
   ของการตัดสินใจที่ implement และ ship ไปแล้วจริง ไม่ใช่จุดตัดสินใจใหม่ (ดูหัวข้อ 5 สำหรับบันทึกทางเลือก
   โดยสังเขป) — env var ที่อ่าน (`GEMINI_API_KEY`/`GOOGLE_API_KEY`) มีอยู่แล้วใน `apps/web/.env.example`
-  (ตรวจสอบแล้ว 2026-08-31)
+  (ตรวจสอบแล้ว 2026-08-31 — ถูกแทนที่ด้วย `CLAUDE_API_KEY` เมื่อ 2026-12-13; บูลเลตนี้คงไว้เป็นประวัติ
+  การตัดสินใจเท่านั้น)
 - **Client-side calculation ตาม NFR-01/NFR-03**: [Detailed Design](detailed-design/) ระบุชัดว่า TDEE
   (ONB-1), safety floor (ONB-3), และ MET+wearable override (REC-2) ต้องเป็นการคำนวณที่ไม่มี network
   latency — **แก้ไข 2026-08-31**: เดิมรายการนี้เคยรวม forecast (INT-1) ด้วย แต่ `detailed-design-builder`
@@ -417,23 +442,33 @@ Authentication) **ไม่เปลี่ยน** เพราะยังค�
 (ADC) และ autoscale-to-zero เป็นหลัก (ไม่ใช่ผลจาก Weighted Scoring Model เชิงปริมาณเหมือน 2 จุดตัดสินใจ
 ก่อนหน้า — เพราะเป็นคำถามเดียวที่มีมิติ trade-off ชัดเจนพอที่ไม่ต้องถ่วงน้ำหนักหลายเกณฑ์)
 
-### Video Ranking Model สำหรับ Content Recommendation (Gemini) — บันทึกการตัดสินใจที่ทำไปแล้วจริง (ใหม่ 2026-08-31)
+### Video Ranking Model สำหรับ Content Recommendation (Claude Haiku) — บันทึกการตัดสินใจที่ทำไปแล้วจริง (ใหม่ 2026-08-31, เปลี่ยน 2026-12-13)
 
-**บริบท**: ต่างจาก 3 จุดตัดสินใจด้านบนที่ skill นี้ยังไม่มีคำตอบตอนเริ่มต้น จุดนี้เป็นเทคโนโลยีที่ทีม
+**อัปเดต 2026-12-13**: ผู้ใช้ตัดสินใจโดยตรงให้เปลี่ยนจาก Google Gemini (`gemini-3.6-flash`) เป็น
+**Anthropic Claude (`claude-haiku-5-5`)** และ implement ในโค้ดแล้ว — การตัดสินใจ Gemini ครั้งก่อน
+(2026-08-31) จึงมีสถานะ **superseded** แต่คงบริบท/ตารางไว้ด้านล่างเป็นประวัติ ตารางปรับให้ Claude Haiku เป็น
+ตัวเลือกปัจจุบัน และ Gemini Flash เป็นทางเลือกที่เคยใช้/พิจารณาแล้ว — ไม่มี Weighted Scoring Model ใหม่
+เพราะเป็นการบันทึกการตัดสินใจที่ผู้ใช้ทำเอง ไม่ใช่ผลการเปรียบเทียบของ skill นี้
+
+**บริบทเดิม (2026-08-31)**: ต่างจาก 3 จุดตัดสินใจด้านบนที่ skill นี้ยังไม่มีคำตอบตอนเริ่มต้น จุดนี้เป็นเทคโนโลยีที่ทีม
 implement และ ship ไปแล้วจริงใน `apps/web/server/services/videoRecommender.ts` ก่อนที่ `tech-stack.md`
 จะรู้จักด้วยซ้ำ — ผู้ใช้ยืนยันก่อนรันรอบนี้ว่าเป็นการบันทึกเอกสารให้ตรงกับของจริง ไม่ใช่จุดที่ต้องเปิดเทียบ
 ทางเลือกใหม่ (จึงไม่มี Weighted Scoring Model เต็มรูปแบบเหมือนหัวข้อข้างบน) ตารางด้านล่างเป็นเพียงบันทึก
-โดยสังเขปว่ามีทางเลือกอื่นอะไรบ้างและเพราะเหตุใด Gemini (tier Flash) จึงเพียงพอ:
+โดยสังเขปว่ามีทางเลือกอื่นอะไรบ้างและเพราะเหตุใด Gemini (tier Flash) จึงเพียงพอ (ปรับ 2026-12-13: แถวแรก
+เป็นตัวเลือกปัจจุบัน Claude Haiku, แถว Gemini Flash คงข้อดี/ข้อเสียเดิมไว้เป็นประวัติ):
 
 | ทางเลือก | ข้อดี | ข้อเสีย |
 |---|---|---|
-| **Google Gemini, model `gemini-3.6-flash` (เลือกจริง — ship แล้ว)** | มี free-tier quota ให้ใช้งานจริงโดยไม่ต้องเปิด billing (ต่างจาก Gemini Pro-tier ที่ไม่มี free-tier เลย), รองรับ `responseSchema`/structured JSON output ตรงกับความต้องการ parse ผลลัพธ์แบบมีโครงสร้าง, อยู่ใน Google Cloud ecosystem เดียวกับ Firebase/Firestore ที่เลือกไว้แล้ว | ความสามารถ reasoning ต่ำกว่า tier Pro/รุ่นใหญ่กว่าของค่ายอื่น — ยอมรับได้เพราะงานคือ ranking ผู้สมัครไม่กี่รายการ ไม่ใช่งาน reasoning ซับซ้อน |
+| **Anthropic Claude Haiku, model `claude-haiku-5-5` (เลือกปัจจุบัน — 2026-12-13, ผู้ใช้ตัดสินใจเอง, implement แล้ว)** | Tier เร็ว/ราคาถูกของ Claude (ตำแหน่งเทียบเท่า Flash ของ Gemini), รองรับ structured outputs (`client.messages.parse` + `zodOutputFormat`) ใช้ zod schema `PickedVideoSchema` เดิมได้ตรงๆ, คุณภาพ ranking/reasoning ดี | ไม่มี free tier — ต้องเปิด billing ตั้งแต่แรก (เบี่ยงจาก Budget/Scale tier "งบจำกัดมาก" ของ Discovery รอบแรก — ผู้ใช้รับทราบและยอมรับ), อยู่นอก Google Cloud ecosystem (จัดการ API key/billing แยกผู้ให้บริการ) |
+| Google Gemini, model `gemini-3.6-flash` (เคยเลือกและ ship 2026-08-31 — superseded 2026-12-13) | มี free-tier quota ให้ใช้งานจริงโดยไม่ต้องเปิด billing (ต่างจาก Gemini Pro-tier ที่ไม่มี free-tier เลย), รองรับ `responseSchema`/structured JSON output ตรงกับความต้องการ parse ผลลัพธ์แบบมีโครงสร้าง, อยู่ใน Google Cloud ecosystem เดียวกับ Firebase/Firestore ที่เลือกไว้แล้ว | ความสามารถ reasoning ต่ำกว่า tier Pro/รุ่นใหญ่กว่าของค่ายอื่น — ยอมรับได้เพราะงานคือ ranking ผู้สมัครไม่กี่รายการ ไม่ใช่งาน reasoning ซับซ้อน |
 | OpenAI GPT-4o-mini | ราคาถูก, คุณภาพ ranking ดีเทียบเท่ากัน | ไม่มี free-tier แบบไม่ต้องผูกบัตรเครดิตเหมือน Gemini Flash, อยู่นอก Google Cloud ecosystem (ต้องจัดการ API key/billing แยกผู้ให้บริการ) |
-| Anthropic Claude Haiku | คุณภาพ ranking/reasoning ดี, structured output รองรับ | ไม่มี free-tier ให้ใช้งานจริงเลย (ต้องเปิด billing ตั้งแต่แรก) ขัดกับงบ MVP จำกัดมากที่ยืนยันไว้ตั้งแต่ Discovery รอบแรก |
 | Rule-based keyword filtering (ไม่พึ่ง AI) | ไม่มีต้นทุน API เลย, latency ต่ำสุด, ไม่ต้องพึ่ง external AI provider | ประเมิน intensity/แคลอรี่จาก title/description ไม่ได้แม่นยำเท่าโมเดลภาษา, ต้องเขียน/ดูแล keyword list เองต่อเนื่อง ความเสี่ยง maintenance สูง |
 
-**ผลลัพธ์**: Google Gemini (`gemini-3.6-flash`) — ยืนยันเป็นข้อเท็จจริงที่ทีม implement และ ship ไปแล้ว
-ไม่ใช่ผลจากการเปรียบเทียบเชิงปริมาณใหม่ในเอกสารนี้
+**ผลลัพธ์ปัจจุบัน (2026-12-13)**: Anthropic Claude (`claude-haiku-5-5`) — การตัดสินใจโดยตรงของผู้ใช้งาน
+implement ในโค้ดแล้ว ไม่ใช่ผลจากการเปรียบเทียบเชิงปริมาณในเอกสารนี้
+
+**ผลลัพธ์เดิม (2026-08-31, superseded)**: Google Gemini (`gemini-3.6-flash`) — เคยยืนยันเป็นข้อเท็จจริงที่
+ทีม implement และ ship ไปแล้ว ไม่ใช่ผลจากการเปรียบเทียบเชิงปริมาณใหม่ในเอกสารนี้
 
 ## 6. Mapping จาก Conceptual Docs → Concrete Stack
 
@@ -482,7 +517,7 @@ implement และ ship ไปแล้วจริงใน `apps/web/server/s
 |---|---|
 | Account & Session Management | **Firebase Authentication จัดการ credential/session ทั้งหมดเอง — ไม่มี Firestore collection แยกสำหรับ credential** เพราะ `user_account` (thin identity anchor ตาม `database-schema.md` §3.1) map ตรงกับ Firebase Auth's `UserRecord` เองครบทุก field: `id` = Firebase Auth UID (`uid`) — **ค่าเดียวกับที่ `users/{userId}` ของ Personalization & Profile (แถวถัดไป) ใช้เป็น document ID อยู่แล้ว** จึงไม่ต้องเก็บ `user_profile.user_account_id` (FK 1:1 ใน `database-schema.md` §3.2) เป็น field แยกใน Firestore เลย; `signup_method`/`email`/`external_provider_reference`/`created_at` derive จาก `UserRecord` field ตรงๆ; `credential_reference` ไม่มี field ให้เข้าถึงเพราะ Firebase Auth เก็บ password hash ไว้ภายในเองทั้งหมด — **ทั้งหมดนี้ไม่เปลี่ยนจากรอบก่อน** สิ่งที่เปลี่ยน (2026-08-30) คือ compute layer ที่เรียก Admin SDK: sign-up/login/logout ทั้ง 6 วิธี **ยังคงเป็น client SDK call ตรงจาก `apps/web/client/src/services/authService.ts`** (ไม่มี Express route เลย — ดูหัวข้อ 6.3.1), มีเพียง `forgot-password` ที่ implement เป็น **Express route จริง** `POST /api/auth/forgot-password` (`apps/web/server/routes/account-session/forgotPassword.ts`, mount ผ่าน `app.use('/api/auth', accountSessionRouter)` โดยตั้งใจไม่ใส่ `authenticate` middleware เพราะยังไม่มี session ตอนเรียก) แทนที่ Cloud Function `forgotPassword` เดิม เรียก `auth.getUserByEmail(email)` ตรวจ `providerData` เหมือนเดิมทุกประการ; **เพิ่มใหม่ 2026-08-30 — กลไก pairing-code identity handoff** (HLA §4.5, `api-spec.md` §3.1 ท้ายตาราง, `database-schema.md` §3.17): ไม่ persist ที่ตาราง/collection ใต้ `users/{userId}` แบบ entity อื่นทั้งหมด แต่ใช้ **top-level collection `pairingCodes/{code}`** แยกต่างหาก (document ID = ตัวรหัส 6 หลักเอง ไม่ใช่ auto-generated ID — ตรงกับที่ query หลักคือค้นด้วย `code` ไม่ใช่ user id ตาม `database-schema.md` §4) เก็บ field `uid` (เจ้าของรหัส)/`createdAt`/`expiresAt` (TTL 5 นาทีนับจากออกรหัส) — mint ผ่าน **Express route** `POST /api/pairing/create-code` (ต้องยืนยันตัวตนก่อน — `authenticate` middleware, `apps/web/server/routes/pairing/index.ts`) เรียกจากหน้า Profile ของเว็บไคลเอนต์; redeem ผ่าน **Express route** `POST /api/pairing/redeem` (**ข้อยกเว้นเดียว** ไม่มี `authenticate` middleware ตามที่ `api-spec.md` §2 ระบุ) ซึ่งอ่าน document, ตรวจ `expiresAt`, แล้วเรียก **`auth.createCustomToken(uid)`** คืน custom token ให้ `apps/mobile` เอาไปเข้าสู่ระบบต่อด้วย `signInWithCustomToken` (Firebase Auth client SDK ฝั่ง React Native) — **หมายเหตุการ enforce single-use**: `database-schema.md` §3.17 ออกแบบไว้เป็น `is_used` boolean conceptual field แต่ Express route จริงใช้ **`ref.delete()` ลบ document ทิ้งทันทีหลัง redeem สำเร็จแทนการตั้ง flag** — ผลลัพธ์เชิงความหมายเดียวกัน (redeem ซ้ำไม่ได้) เพียงแค่เลือก implement ด้วยการลบแทนการ set flag (ไม่ต้องเก็บ document ที่ใช้แล้วต่อ เพราะไม่มี use case ต้องดูประวัติ pairing เก่า) — ดูหัวข้อ 6.3.1 สำหรับ mapping operation ระดับ REST ทั้ง 10 |
 | Personalization & Profile | Top-level collection `users`, document ID = Firebase Auth UID (`users/{userId}`) — field `age`/`sex`/`weightKg`/`heightCm`/`activityLevel`/`tdeeKcal` อยู่ในตัว document โดยตรง; embedded map field `goalSelection` (`goalType`/`targetWeightKg`/`dailyCalorieTargetKcal`/`dailyIntakeTargetKcal`/`isSafetyFloorApplied` — 5 field, **แก้ 2026-08-31**: เดิมเอกสารนี้ขาด `dailyIntakeTargetKcal` และเข้าใจผิดว่า safety floor gate ที่ `dailyCalorieTargetKcal`) และ embedded array field `equipmentTypes: string[]` (สูงสุด 3 ค่าตาม ONB-2) อยู่ใน document เดียวกัน (bounded, 1:1/multi-select เล็ก ไม่มี pattern query แยก) + Firestore Security Rule จำกัดสิทธิ์ต่อผู้ใช้ (`request.auth.uid == userId`, ยังไม่ได้เขียนจริง ดูหัวข้อ 7) + **Express route** `GET /api/profile`, `PUT /api/profile/personal-info`, `PUT /api/profile/equipment`, `PUT /api/profile/goal` (แทนที่ Cloud Function `profileUpdate` เดิม — จริงๆ แล้วแยกเป็น 3 route handler ในไฟล์เดียว `apps/web/server/routes/personalization-profile/index.ts` ไม่ใช่ 1 ฟังก์ชันรวม) enforce equipment mutual exclusion (`equipmentTypes.includes('none') && length > 1` → `400`) และ safety floor (**แก้ 2026-08-31**: gate ที่ `dailyIntakeTargetKcal < SAFETY_FLOOR_MIN_KCAL` (1,200 kcal) เท่านั้น → ปรับขึ้นเป็นค่า floor พร้อมตั้ง `isSafetyFloorApplied`; `dailyCalorieTargetKcal` (เป้าหมายเผาผลาญจากการออกกำลังกาย น้ำหนักตัว(kg) × ค่าคงที่ตามเป้าหมาย: `lose_weight`=4.5, `tone_up`=3.0, `build_endurance`=5.5) **ไม่มี safety floor ใดๆ**) — คำนวณ TDEE/`dailyCalorieTargetKcal`/`dailyIntakeTargetKcal` (TDEE ± ค่าส่วนต่างตามเป้าหมาย: `lose_weight`=TDEE−500, `tone_up`=TDEE+0, `build_endurance`=TDEE+300) ที่ฝั่ง client (React+Vite) ก่อนส่ง แล้ว server re-derive `isSafetyFloorApplied` ซ้ำจาก `dailyIntakeTargetKcal` เป็นชั้นตรวจสอบที่สอง |
-| Content Recommendation | **Express route** `GET /api/workouts/today/recommendation`, `POST /api/workouts/today/recommendation/swap`, `POST /api/workouts/sessions` (แทนที่ Cloud Function `recommendation` เดิม — `apps/web/server/routes/content-recommendation/index.ts`) — **แก้ 2026-08-31: implement จริงแล้วเต็มรูปแบบ ไม่ใช่ stub `501` อีกต่อไป** เป็น 2 ขั้นตอนต่อกัน: (1) **YouTube Data API v3** `search.list`+`videos.list` (`apps/web/server/services/youtube.ts`, อ่าน `YOUTUBE_API_KEY`) ค้นหาผู้สมัครสูงสุด 15 รายการตามคำค้นที่ derive จากอุปกรณ์ของผู้ใช้ กรองวิดีโอที่ embed ไม่ได้ทิ้ง (2) **Google Gemini** (`@google/genai`, model `gemini-3.6-flash`, `apps/web/server/services/videoRecommender.ts`, อ่าน `GEMINI_API_KEY`/`GOOGLE_API_KEY`) เลือกวิดีโอที่ตรงเป้าหมายแคลอรี่คงเหลือ/อุปกรณ์ที่สุด 1 รายการ พร้อมประเมิน `activityType`/`intensity`/`estimatedKcal`/`includesWarmupCooldown` แบบ best-effort เป็น **single-pass ล้วน** (ไม่มี tolerance ตัวเลข/widen-retry loop — ตรงกับที่ `detailed-design/02-daily-youtube-recommendation.md` แก้ไปแล้ว 2026-08-31) — ผลลัพธ์ cache เป็น embedded map field **`users/{userId}.todaysRecommendation`** (`computedFor`: วันที่คำนวณ ISO date, `video`: ผลลัพธ์ที่เลือก, `rejectedVideoIds: string[]`) mapping กับ 2 ตารางใหม่ `database-schema.md` §3.18/§3.19 (`today_recommendation_snapshot`/`today_recommendation_rejected_video`) — embed รวมเป็น field เดียวแทนที่จะเป็น 2 ตารางแยก (เข้าเกณฑ์ embed เดียวกับ `weightForecastSnapshot`/`streakSnapshot`: bounded, 1:1 กับผู้ใช้, ไม่มี pattern query อิสระ) — recompute เฉพาะเมื่อ `computedFor` ไม่ตรงกับวันนี้ (`GET .../recommendation`) หรือถูกเรียกจาก `POST .../swap` (REC-3, ส่ง `rejectedVideoIds` สะสม + วิดีโอปัจจุบันเข้า exclude list ก่อนค้นหาใหม่) — `POST /api/workouts/sessions` แยกต่างหาก สร้าง document `users/{userId}/workoutSessions/{sessionId}` เมื่อผู้ใช้กดเริ่มเซสชันจริง (`startedAt`/`status: 'in_progress'`) — **แก้ 2026-08-31: implement แล้วเต็มรูปแบบ (commit `100bbd3`)**: เขียน embedded array field `sessionVideos: []` ลงใน document นี้จริง — 1 รายการ (role `main`) ตามปกติ หรือ 3 รายการ (`warmup`/`main`/`cooldown`, ใช้ `externalVideoId` เดียวกันทั้งหมดเพราะเป็นช่วงเวลาในวิดีโอเดียวกัน) เมื่อ intensity ของวิดีโอที่เลือกเป็น `high` — ตรงกับ REC-1/REC-4's algorithm ใน `detailed-design/02-daily-youtube-recommendation.md` ทุกประการ (ไม่มี algorithm drift) |
+| Content Recommendation | **Express route** `GET /api/workouts/today/recommendation`, `POST /api/workouts/today/recommendation/swap`, `POST /api/workouts/sessions` (แทนที่ Cloud Function `recommendation` เดิม — `apps/web/server/routes/content-recommendation/index.ts`) — **แก้ 2026-08-31: implement จริงแล้วเต็มรูปแบบ ไม่ใช่ stub `501` อีกต่อไป** เป็น 2 ขั้นตอนต่อกัน: (1) **YouTube Data API v3** `search.list`+`videos.list` (`apps/web/server/services/youtube.ts`, อ่าน `YOUTUBE_API_KEY`) ค้นหาผู้สมัครสูงสุด 15 รายการตามคำค้นที่ derive จากอุปกรณ์ของผู้ใช้ กรองวิดีโอที่ embed ไม่ได้ทิ้ง (2) **Anthropic Claude** (`@anthropic-ai/sdk`, model `claude-haiku-5-5`, `apps/web/server/services/videoRecommender.ts` `pickBestVideo`, อ่าน `CLAUDE_API_KEY`, structured outputs ผ่าน `client.messages.parse` + `zodOutputFormat(PickedVideoSchema)` — **เปลี่ยน 2026-12-13** จาก Google Gemini `@google/genai`/`gemini-3.6-flash`/`GEMINI_API_KEY`) เลือกวิดีโอที่ตรงเป้าหมายแคลอรี่คงเหลือ/อุปกรณ์ที่สุด 1 รายการ พร้อมประเมิน `activityType`/`intensity`/`estimatedKcal`/`includesWarmupCooldown` แบบ best-effort เป็น **single-pass ล้วน** (ไม่มี tolerance ตัวเลข/widen-retry loop — ตรงกับที่ `detailed-design/02-daily-youtube-recommendation.md` แก้ไปแล้ว 2026-08-31) — ผลลัพธ์ cache เป็น embedded map field **`users/{userId}.todaysRecommendation`** (`computedFor`: วันที่คำนวณ ISO date, `video`: ผลลัพธ์ที่เลือก, `rejectedVideoIds: string[]`) mapping กับ 2 ตารางใหม่ `database-schema.md` §3.18/§3.19 (`today_recommendation_snapshot`/`today_recommendation_rejected_video`) — embed รวมเป็น field เดียวแทนที่จะเป็น 2 ตารางแยก (เข้าเกณฑ์ embed เดียวกับ `weightForecastSnapshot`/`streakSnapshot`: bounded, 1:1 กับผู้ใช้, ไม่มี pattern query อิสระ) — recompute เฉพาะเมื่อ `computedFor` ไม่ตรงกับวันนี้ (`GET .../recommendation`) หรือถูกเรียกจาก `POST .../swap` (REC-3, ส่ง `rejectedVideoIds` สะสม + วิดีโอปัจจุบันเข้า exclude list ก่อนค้นหาใหม่) — `POST /api/workouts/sessions` แยกต่างหาก สร้าง document `users/{userId}/workoutSessions/{sessionId}` เมื่อผู้ใช้กดเริ่มเซสชันจริง (`startedAt`/`status: 'in_progress'`) — **แก้ 2026-08-31: implement แล้วเต็มรูปแบบ (commit `100bbd3`)**: เขียน embedded array field `sessionVideos: []` ลงใน document นี้จริง — 1 รายการ (role `main`) ตามปกติ หรือ 3 รายการ (`warmup`/`main`/`cooldown`, ใช้ `externalVideoId` เดียวกันทั้งหมดเพราะเป็นช่วงเวลาในวิดีโอเดียวกัน) เมื่อ intensity ของวิดีโอที่เลือกเป็น `high` — ตรงกับ REC-1/REC-4's algorithm ใน `detailed-design/02-daily-youtube-recommendation.md` ทุกประการ (ไม่มี algorithm drift) |
 | Exertion & Calorie Calculation | คำนวณ MET ที่ client (React+Vite) ตาม NFR-01/03 → **Express route** `POST /api/workouts/sessions/:sessionId/complete` (แทนที่ Cloud Function `sessionComplete` เดิม — `apps/web/server/routes/exertion-calorie/index.ts`) validate แล้วเขียน embedded map field `actualCalorieBurn` ลงใน document `workoutSessions/{sessionId}` เดียวกัน; ค่าจาก wearable (INT-3) เขียนผ่าน **Express route** `POST /api/integrations/wearable/readings` (ดูแถว Integration Gateway) เป็น embedded map field `wearableReading` ใน document เดียวกัน — ถ้ามาถึงก่อน complete route จะอ่านมาใช้แทนค่าประมาณ MET; referential existence validation (**NFR-12**, Firestore ไม่มี FK) ทำผ่าน helper function ที่แยกเป็นไฟล์กลาง `apps/web/server/assertDocExists.ts` (throw `NotFoundError` ที่ error-handling middleware กลางของ Express แปลงเป็น `404` ให้อัตโนมัติ) เรียกใช้ซ้ำจากทั้ง route นี้และ `POST /api/integrations/wearable/readings` — แทนที่แนวคิดเดิมที่ให้แต่ละ Cloud Function `get()` เองแยกกัน |
 | Planner & Day-Status | Subcollection `users/{userId}/weeklyPlanEntries/{date}` และ `users/{userId}/dayStatus/{date}` (document ID = ISO date — unbounded) — **Express route** `GET /api/planner/week`, `PUT /api/planner/days/:date`, `POST /api/planner/days/:date/cheat-rest`, `DELETE /api/planner/days/:date/cheat-rest` (แทนที่ Cloud Function `cheatRest`/read-only-flag Cloud Function เดิม — `apps/web/server/routes/planner-day-status/index.ts`) อ่าน `dailyLogs/{date}` ก่อนเสมอเพื่อคำนวณ read-only flag/enforce กติกา "วันนี้เท่านั้น" เหมือนตรรกะเดิม |
 | Logging & Streak | Subcollection `users/{userId}/dailyLogs/{date}` (document ID = ISO date) + embedded map field `streakSnapshot` ภายใน `users/{userId}` — **Express route** `GET /api/logs`, `GET /api/logs/:date`, `GET /api/streak` (`apps/web/server/routes/logging-streak/index.ts`); all-or-nothing enforce ที่ route ที่เขียน `dailyLogs/{date}` (planner-day-status/exertion-calorie) เหมือนเดิม — **เปลี่ยนสำคัญ (2026-08-30)**: เดิม Cloud Functions มี Firestore `onWrite` trigger recompute `streakSnapshot` อัตโนมัติ แต่ **Express ไม่มี event-driven infrastructure แบบนั้นให้ใช้ฟรี** จึงเปลี่ยนเป็นฟังก์ชันธรรมดา `recomputeStreak(userId)` (`apps/web/server/routes/logging-streak/recomputeStreak.ts`) ที่ทุก route ซึ่งเขียน `dailyLogs`/`dayStatus` (`exertion-calorie` และ `planner-day-status`) ต้อง `import` แล้วเรียกเองโดยตรงหลังเขียนเสร็จ — เป็นการเปลี่ยนแปลงสถาปัตยกรรมที่มีนัยสำคัญ (explicit call แทน implicit trigger) ต้องระวังเวลาเพิ่ม route ใหม่ที่เขียน `dailyLogs` ในอนาคตไม่ให้ลืมเรียก |
@@ -652,6 +687,10 @@ operation เพราะ Firestore ไม่มี auto-generated API — **Fir
     Firebase Admin SDK's `linkWithCredential` หรือ custom merge logic — เดิมข้อนี้เคยเขียนว่า "Cloud
     Function เพิ่ม") ซึ่งยังไม่ได้ออกแบบเพราะรอ resolve ที่ต้นทางก่อนตามกติกาบังคับของ skill นี้ (ห้ามตัดสินใจ
     business rule แทนเอกสารต้นทาง)
+14. **Redeploy Cloud Run พร้อม `CLAUDE_API_KEY` (ใหม่ 2026-12-13)**: หลังเปลี่ยน Video Ranking Model เป็น
+    Claude Haiku (หัวข้อ 3/4/5) service `smartfit-daily-web` ยังไม่ได้ redeploy — ต้อง deploy ใหม่พร้อม
+    `--set-env-vars CLAUDE_API_KEY=...` ก่อน REC-1/REC-4 จะใช้งานได้บน production และต้องเปิด billing
+    ฝั่ง Anthropic (ไม่มี free tier) — เป็นงานปฏิบัติการ ไม่ใช่จุดเลือก stack ใหม่
 
 ## 8. ความสัมพันธ์กับเอกสารอื่น
 
@@ -666,10 +705,21 @@ operation เพราะ Firestore ไม่มี auto-generated API — **Fir
 > ทำให้ภาคผนวกบางจุด**กลายเป็น stale ใหม่เฉพาะจุดที่เกี่ยวข้อง** — ไม่ใช่ทั้ง 4 จุดเหมือนรอบก่อน:
 > `detailed-design/02-daily-youtube-recommendation.md` และ `04-smart-integrations.md` **sync ล่วงหน้าไป
 > แล้วเมื่อวันเดียวกัน** (ก่อนรอบนี้ — ดู log 2026-08-31) จึงไม่ stale จากรอบนี้ ส่วนที่ยัง stale จริงคือ
-> HLA §10 และ `database-schema.md` §8.2/§8.3 (ดูรายละเอียดในแต่ละบูลเลตด้านล่าง)
+> HLA §10 และ `database-schema.md` §8.2/§8.3 (ดูรายละเอียดในแต่ละบูลเลตด้านล่าง) — **(หมายเหตุ
+> 2026-12-13: ทั้งสองจุดนี้ถูก sync ไปแล้วหลัง 2026-08-31 และ sync อีกครั้งกับ Claude Haiku เมื่อ 2026-12-13
+> ดูย่อหน้าถัดไป)**
+>
+> **สถานะภาคผนวก Stack Mapping ณ 2026-12-13 — RESOLVED**: การเปลี่ยน Video Ranking Model จาก Google
+> Gemini (`gemini-3.6-flash`) เป็น Anthropic Claude (`claude-haiku-5-5`) ในหัวข้อ 3/4/5/6.1 ถูก sync ครบแล้ว
+> ภายในวันเดียวกัน — HLA §10 (`architecture-builder`), `database-schema.md` §8 (`api-db-spec-builder`),
+> `detailed-design/02-daily-youtube-recommendation.md` ภาคผนวก (`detailed-design-builder`) รวมถึง
+> `acceptance-criteria.md`/`test-plan.md`/`test-cases/01`–`03` (`test-suite-builder`) และ `index.md` ของ
+> โฟลเดอร์นี้ — `api-spec.md` §6 ไม่อ้างชื่อโมเดลจึงไม่ต้องแก้ ส่วน `test-results.md` ตั้งใจคงชื่อ Gemini ไว้
+> เป็นบันทึกผลทดสอบเชิงประวัติ — ดู log [2026-12-13](../../05-log/20261213-log.md)
 
 - [High Level Architecture](high-level-architecture.md) — ที่มาของ Conceptual Component ทั้ง **8 ตัว**
-  ที่ map ในหัวข้อ 6.1 — **ภาคผนวก Stack Mapping (§10) แถว "Content Recommendation" ยัง stale หลังรอบนี้**:
+  ที่ map ในหัวข้อ 6.1 — **(2026-12-13) ภาคผนวก §10 sync กับ Claude `claude-haiku-5-5` แล้ว
+  (`architecture-builder`) — ไม่ stale** — ประวัติ (2026-08-31): **ภาคผนวก Stack Mapping (§10) แถว "Content Recommendation" stale ในตอนนั้น**:
   ยังอ้าง "ตรรกะ matching/widen-retry" ที่ไม่มีจริง (โค้ดเป็น single-pass) และไม่มี mapping ของ **Gemini**
   เข้าไปเลย (ต่างจากแถว "Insights & Forecast" ของ HLA §10 ที่ sync ถูกต้องอยู่แล้วว่าเป็น server-side
   คำนวณจริง) ควรรัน `architecture-builder` ต่อเพื่อ sync §10 ให้ตรงกับหัวข้อ 6.1 ฉบับนี้ (mechanical
@@ -679,13 +729,16 @@ operation เพราะ Firestore ไม่มี auto-generated API — **Fir
   `GET /insights/weight-records` (§3.7, 2026-08-31) เข้าเกณฑ์กติกาทั่วไป "CRUD ตรงไปตรงมา → Express route
   handler" ที่ §6 ระบุไว้แล้วโดยไม่ต้องแก้เพิ่ม — **ไม่ stale จากรอบนี้**
 - [Database Schema](database-schema.md) — ที่มาของตาราง/logical type ที่ map เป็น Firestore ในหัวข้อ 6.1/
-  6.2 — **ภาคผนวก Stack Mapping (§8.2/§8.3) ยัง stale หลังรอบนี้**: 2 ตารางใหม่ `today_recommendation_
+  6.2 — **(2026-12-13) ภาคผนวก §8 sync กับ Claude แล้ว (`api-db-spec-builder`) — ไม่ stale** (logical type → Firestore mapping ไม่เปลี่ยน; `todaysRecommendation` ยังเป็น
+  field เดิม) — ประวัติ (2026-08-31): **ภาคผนวก Stack Mapping (§8.2/§8.3) stale ในตอนนั้น**: 2 ตารางใหม่ `today_recommendation_
   snapshot`/`today_recommendation_rejected_video` (§3.18/§3.19, เพิ่ม 2026-08-31) ยังไม่มีแถว mapping
   เลยในภาคผนวก — เพิ่งยืนยันในหัวข้อ 6.1 ของไฟล์นี้ว่า embed รวมเป็น field เดียว
   `users/{userId}.todaysRecommendation` (`computedFor`/`video`/`rejectedVideoIds`) เข้าเกณฑ์ embed แบบ
   เดียวกับ `weightForecastSnapshot`/`streakSnapshot` — ควรรัน `api-db-spec-builder` ต่อเพื่อเพิ่ม 2 แถวนี้
   เข้า §8.2/§8.3
-- [Detailed Design](detailed-design/) — `02-daily-youtube-recommendation.md` และ
+- [Detailed Design](detailed-design/) — **(2026-12-13) `02-daily-youtube-recommendation.md` ภาคผนวก Stack
+  Mapping sync กับ Claude `claude-haiku-5-5` แล้ว (`detailed-design-builder`) — ไม่ stale** — ไฟล์อื่นใน `detailed-design/` ไม่อ้าง Gemini —
+  ประวัติ (2026-08-31): `02-daily-youtube-recommendation.md` และ
   `04-smart-integrations.md` sync ภาคผนวก Stack Mapping ของตัวเองกับ Gemini/server-side forecast ไปแล้ว
   ล่วงหน้าเมื่อ 2026-08-31 (ก่อนรอบนี้ของ `tech-stack.md`) — **ไม่ stale จากรอบนี้** ส่วน
   `01-onboarding-personalization.md` และ `03-planner-logging.md` ไม่มีการเปลี่ยนแปลงที่เกี่ยวข้องกับรอบนี้

@@ -1,17 +1,24 @@
 /**
  * REC-1/REC-4 — picks the best-matching YouTube candidate for the user's
- * remaining calorie target/equipment using Gemini, since YouTube's own
+ * remaining calorie target/equipment using Claude, since YouTube's own
  * metadata has no structured "calories burned"/intensity field to filter on
  * (see docs/02-design/02-technical/detailed-design/02-daily-youtube-recommendation.md's
  * matching/widen-retry algorithm — this is that matching step).
  */
-import { GoogleGenAI } from '@google/genai';
+import Anthropic from '@anthropic-ai/sdk';
+import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod/v4';
 import type { ActivityType, EquipmentType, Intensity } from '@smartfit/shared-types';
 import type { YoutubeCandidate } from './youtube';
 import { MET_TABLE, computeMetCalorieBurnKcal } from '../domain/metCalorieBurn';
 
-const ai = new GoogleGenAI({}); // reads GEMINI_API_KEY (or GOOGLE_API_KEY)
+// Created lazily so a missing CLAUDE_API_KEY surfaces as a caught per-request
+// error (same graceful-failure path as before) instead of a crash at import time.
+let client: Anthropic | null = null;
+function getClient(): Anthropic {
+  if (!client) client = new Anthropic({ apiKey: process.env.CLAUDE_API_KEY });
+  return client;
+}
 
 const PickedVideoSchema = z.object({
   externalVideoId: z.string(),
@@ -37,10 +44,10 @@ export interface PickedVideo {
 }
 
 /**
- * Uses Gemini to pick one candidate best matching `remainingKcal`/`equipmentTypes`
+ * Uses Claude to pick one candidate best matching `remainingKcal`/`equipmentTypes`
  * and estimate its intensity/calorie burn from title+description+duration alone.
  * Returns null only when there are no candidates to choose from at all, or
- * Gemini's response doesn't parse — the exact "no good enough match" tolerance
+ * Claude's response doesn't parse — the exact "no good enough match" tolerance
  * (api-spec.md §4 item 1) is still an open point, so this is deliberately
  * best-effort rather than a hard reject.
  */
@@ -52,12 +59,17 @@ export async function pickBestVideo(
 ): Promise<PickedVideo | null> {
   if (candidates.length === 0) return null;
 
-  const response = await ai.models.generateContent({
-    // Pro-tier models (gemini-3.1-pro-preview, etc.) have zero free-tier
-    // quota — Flash is the tier actually available without billing enabled,
-    // and is plenty capable for ranking a handful of video candidates.
-    model: 'gemini-3.6-flash',
-    contents: `You are picking one workout video for a fitness app user, from real YouTube search results.
+  let picked: z.infer<typeof PickedVideoSchema> | null;
+  try {
+    const response = await getClient().messages.parse({
+      // Haiku — fast and cheap, plenty capable for ranking a handful of
+      // video candidates.
+      model: 'claude-haiku-5-5',
+      max_tokens: 1024,
+      messages: [
+        {
+          role: 'user',
+          content: `You are picking one workout video for a fitness app user, from real YouTube search results.
 
 Remaining calorie target for today: ${remainingKcal} kcal.
 Equipment available: ${equipmentTypes.length > 0 ? equipmentTypes.join(', ') : 'none'}.
@@ -73,37 +85,32 @@ ${JSON.stringify(
     durationMinutes: c.durationMinutes,
   })),
 )}`,
-    config: {
-      responseMimeType: 'application/json',
-      responseSchema: z.toJSONSchema(PickedVideoSchema),
-    },
-  });
-
-  if (!response.text) return null;
-
-  let parsedJson: unknown;
-  try {
-    parsedJson = JSON.parse(response.text);
-  } catch {
+        },
+      ],
+      output_config: { format: zodOutputFormat(PickedVideoSchema) },
+    });
+    picked = response.parsed_output ?? null;
+  } catch (err) {
+    // A refusal/unparseable reply is "no pick"; auth/network errors still throw
+    // to the route's own error handling.
+    if (err instanceof Anthropic.APIError) throw err;
     return null;
   }
+  if (!picked) return null;
 
-  const parsed = PickedVideoSchema.safeParse(parsedJson);
-  if (!parsed.success) return null;
-
-  const candidate = candidates.find((c) => c.externalVideoId === parsed.data.externalVideoId);
+  const candidate = candidates.find((c) => c.externalVideoId === picked.externalVideoId);
   if (!candidate) return null; // guard against a hallucinated id
 
-  const metValue = MET_TABLE[parsed.data.activityType][parsed.data.intensity];
+  const metValue = MET_TABLE[picked.activityType][picked.intensity];
   const estimatedKcal = computeMetCalorieBurnKcal(metValue, weightKg, candidate.durationMinutes);
 
   return {
-    externalVideoId: parsed.data.externalVideoId,
+    externalVideoId: picked.externalVideoId,
     title: candidate.title,
     durationMinutes: candidate.durationMinutes,
-    activityType: parsed.data.activityType,
-    intensity: parsed.data.intensity,
+    activityType: picked.activityType,
+    intensity: picked.intensity,
     estimatedKcal,
-    includesWarmupCooldown: parsed.data.includesWarmupCooldown,
+    includesWarmupCooldown: picked.includesWarmupCooldown,
   };
 }

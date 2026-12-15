@@ -359,7 +359,7 @@ Spec: [01-spec/20260823-02-daily-youtube-recommendation.md](01-spec/20260823-02-
   แนะนำอย่างน้อย 1 รายการ
 - Prototype: [05-daily-dashboard.html](../02-design/01-prototypes/v1/05-daily-dashboard.html)
 - ต้นทาง decision: [detailed-design/02-daily-youtube-recommendation.md § REC-1 อัลกอริทึม ข้อ 4](../02-design/02-technical/detailed-design/02-daily-youtube-recommendation.md#อัลกอริทึม--ค้นหาวิดีโอครั้งเดียว--จับคู่ด้วย-ai-single-pass-ไม่มี-tolerance-ตัวเลข)
-  ยืนยันจากโค้ดจริง `apps/web/server/services/videoRecommender.ts` (`pickBestVideo`, ใช้ Gemini)
+  ยืนยันจากโค้ดจริง `apps/web/server/services/videoRecommender.ts` (`pickBestVideo`, ใช้ Claude `claude-haiku-5-5` — เปลี่ยนจาก Gemini เมื่อ 2026-12-13, พฤติกรรมเดิม)
 
 > หมายเหตุ (แก้ไข 2026-08-31): journey/Open Questions เดิมเคยระบุว่า "เกณฑ์ tolerance ที่แน่นอนว่า 'ใกล้เคียง'
 > แค่ไหนถึงเรียกว่าตรงเป้า ยังไม่ระบุ" — ข้อนี้ **resolve แล้ว** จาก audit เทียบกับโค้ดจริงที่ ship แล้ว
