@@ -2,6 +2,7 @@ import 'dotenv/config'; // must run before any other import touches process.env 
 import express from 'express';
 import path from 'path';
 import { authenticate } from './middleware/authenticate';
+import { noStore } from './middleware/noStore';
 import { NotFoundError } from './assertDocExists';
 
 import { router as accountSessionRouter } from './routes/account-session/forgotPassword';
@@ -35,6 +36,9 @@ const app = express();
 app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS) || 1);
 
 app.use(express.json());
+
+// Per-user responses: keep them out of Firebase Hosting's CDN (see noStore).
+app.use('/api', noStore);
 
 // ONB-0 / REQ-14-17 — sign-up/login/logout are direct Firebase Authentication
 // client SDK calls (see client/src/services/authService.ts); forgot-password
