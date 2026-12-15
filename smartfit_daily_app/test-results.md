@@ -7,11 +7,11 @@
 | ชุดเทสต์ | เครื่องมือ | เวลาที่รัน | ผล |
 |---|---|---|---|
 | Unit / API route tests (`apps/web/server/**/*.test.ts`, `apps/web/client/**/*.test.ts`) | Vitest | 18:58:56 (ใช้เวลา 3.5 วินาที) | ✅ ผ่าน 115/115 (17 ไฟล์) |
-| E2E ในเครื่อง + Firebase Emulator (`apps/web/e2e-local/*.spec.ts`) | Playwright | 18:59:01 (ใช้เวลา 37.4 วินาที) | ✅ ผ่าน 12/12 (onboarding 2 + planner 2 + บันทึกผล 2 เทสต์ × desktop/mobile) |
+| E2E ในเครื่อง + Firebase Emulator (`apps/web/e2e-local/*.spec.ts`) | Playwright | 18:59:01 (ใช้เวลา 37.4 วินาที) · รันซ้ำ 19:05:07 หลังเพิ่มเทสต์ (34.0 วินาที) | ✅ ผ่าน 12/12 → **14/14** (onboarding 2 + planner 2 + บันทึกผล 3 เทสต์ × desktop/mobile) |
 | E2E production อ่านอย่างเดียว (`apps/web/e2e/*.spec.ts`) กับ `https://smartfit-daily.web.app` | Playwright | 18:59:39 (ใช้เวลา 13.6 วินาที) | ✅ ผ่าน 14/14 (smoke 3 + login 4 เทสต์ × desktop/mobile) |
 | `apps/mobile` | — | — | ไม่มีเทสต์ (สคริปต์ `test` แค่พิมพ์ว่า "no tests yet") |
 
-**รวม: ผ่าน 141 จาก 141** (unit/API 115 + E2E ในเครื่อง 12 + E2E production 14) — **ไม่มีข้อที่ไม่ผ่านในรอบนี้**
+**รวม: ผ่าน 143 จาก 143** (unit/API 115 + E2E ในเครื่อง 14 + E2E production 14) — **ไม่มีข้อที่ไม่ผ่านในรอบนี้**
 
 Static checks รอบนี้: `npm run typecheck` (ทุก workspace) ไม่มี error และ `npm run lint` ผ่าน
 สภาพแวดล้อม: macOS (Darwin 25.5.0), Node v22.23.2, Vitest v2.1.9, Playwright 1.63
@@ -21,6 +21,7 @@ Static checks รอบนี้: `npm run typecheck` (ทุก workspace) ไ�
 | รอบ | วันเวลา | ผล |
 |---|---|---|
 | 5 | 2026-12-15 18:58–18:59 | unit 115/115, E2E ในเครื่อง 12/12, E2E production 14/14 (กับ `00009-z6f`) — เทสต์ใหม่ 4 ข้อ: `noStore.test.ts` 1 ข้อ และ `client/src/services/api.test.ts` 3 ข้อ |
+| 5a | 2026-12-15 19:05 | เพิ่ม E2E ในเครื่อง `logging.spec.ts` › dashboard shows the new calories right after "เสร็จสิ้น" → E2E ในเครื่อง 14/14 (ยืนยันแล้วว่าข้อนี้ไม่ผ่านถ้าปิดการแก้ใน `api.ts`: Dashboard ค้างที่ `0/ 180 kcal`) |
 
 #### 2026-09-26
 
@@ -123,6 +124,7 @@ revision `00006-ncw`
 | `planner.spec.ts` › set today as Cheat/Rest Day | เปิดสวิตช์ Cheat/Rest วันนี้แล้วบันทึก → วันนี้นับว่าครบเป้า streak 1 (TC-PLN-2-001) — ข้อนี้เจอ bug ด้านบน | ✅ | ✅ |
 | `logging.spec.ts` › 31-minute session reaches the 180 kcal target | เริ่มออกกำลังกาย เร่งเวลา 31 นาที กด "จบเซสชัน" → เห็น "ครบเป้าหมายวันนี้แล้ว" 186 kcal, server บันทึก log `completed` 186 kcal, streak 1 (REC-2 → PLN-3 → PLN-4) | ✅ | ✅ |
 | `logging.spec.ts` › 10-minute session stays under the target | แบบเดียวกันแต่ 10 นาที → "วันนี้ยังไม่ครบเป้า" 60 kcal, log `incomplete`, streak 0 (TC-PLN-3-004) | ✅ | ✅ |
+| `logging.spec.ts` › dashboard shows the new calories right after "เสร็จสิ้น", without a reload (ใหม่ 2026-12-15 19:05) | หน่วง `POST …/complete` ไว้ 1.5 วินาที เล่น 10 นาที กด "จบเซสชัน" แล้ว "เสร็จสิ้น" ทันที → วงแคลอรี่บน Dashboard เป็น `60/ 180 kcal` โดยไม่ reload และ `GET /logs/{today}` ถูกส่งหลัง POST เสร็จ (read-your-writes) | ✅ | ✅ |
 
 ---
 
@@ -338,6 +340,6 @@ revision `00006-ncw`
 - Unit/API tests จำลอง Firestore, YouTube และ AI ไว้ทั้งหมด จึงไม่ได้ทดสอบการเชื่อมต่อกับระบบจริง
 - E2E production อ่านอย่างเดียว (ไม่สมัครหรือเขียนข้อมูล) จึงครอบคลุมแค่หน้าที่ไม่ต้องล็อกอินและการ login — flow ที่เขียนข้อมูล (onboarding, planner, บันทึกผล) ทดสอบด้วย E2E ในเครื่องแทน การแก้ bug planner บนเว็บจริงจึงยังไม่ได้ยืนยันด้วย E2E
 - E2E ยังไม่ครอบคลุม REC-1/REC-3/REC-4 (การเลือกวิดีโอเรียก YouTube/Claude จริงซึ่ง E2E stub ไว้) และ INT-0 ถึง INT-3
-- การแก้ Dashboard ค่าเก่า (`api.test.ts`) ทดสอบระดับ unit เท่านั้น E2E ชุดใดยังไม่ได้ตรวจลำดับคำขอนี้ — ตรวจด้วยมือบนเว็บจริงแล้วหลัง deploy `00009-z6f` (59 → เล่น 70 วินาที +5 → Dashboard แสดง 64 kcal ทันทีโดยไม่ต้อง reload) ดู `docs/05-log/20261215-log.md`
+- การแก้ Dashboard ค่าเก่า ทดสอบทั้งระดับ unit (`api.test.ts`) และ E2E ในเครื่อง (`logging.spec.ts`, เพิ่ม 19:05) — บนเว็บจริงตรวจด้วยมือหลัง deploy `00009-z6f` (59 → เล่น 70 วินาที +5 → Dashboard แสดง 64 kcal ทันทีโดยไม่ต้อง reload) ดู `docs/05-log/20261215-log.md`
 - `apps/mobile` (INT-2/INT-3) ยังไม่มีเทสต์เลย
 - รอบ 5 รัน `npm run typecheck` และ `npm run lint` ด้วย ผ่านทั้งคู่

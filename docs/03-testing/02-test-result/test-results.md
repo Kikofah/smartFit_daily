@@ -19,13 +19,13 @@
 | `apps/web` | Unit test ของ domain logic (`server/domain/`) | 8 | 57 | **57** | 0 |
 | `apps/web` | API route test (`server/routes/`, `server/middleware/`) | 8 | 55 | **55** | 0 |
 | `apps/web` | Unit test ฝั่ง client ที่ไม่ใช้ DOM (`client/src/services/`) | 1 | 3 | **3** | 0 |
-| `apps/web` | E2E ในเครื่อง + Firebase Emulator (`e2e-local/`, desktop + mobile) | 3 | 12 | **12** | 0 |
+| `apps/web` | E2E ในเครื่อง + Firebase Emulator (`e2e-local/`, desktop + mobile) | 3 | 14 | **14** | 0 |
 | `apps/web` | E2E production อ่านอย่างเดียว (`e2e/`, desktop + mobile, กับ `00009-z6f`) | 2 | 14 | **14** | 0 |
 | `apps/mobile` | — | — | 0 (ยังไม่มีเทสต์ สคริปต์ `test` แค่พิมพ์ "no tests yet") | — | — |
 | `packages/shared-types` | — | — | ไม่มีสคริปต์ `test` | — | — |
-| **รวม** | | **22** | **141** | **141 ✅** | **0** |
+| **รวม** | | **22** | **143** | **143 ✅** | **0** |
 
-**ผลรวม: ผ่านทั้งหมด 141/141 ข้อ ไม่มีข้อที่ไม่ผ่าน** (Vitest 115 + E2E ในเครื่อง 12 + E2E production 14)
+**ผลรวม: ผ่านทั้งหมด 143/143 ข้อ ไม่มีข้อที่ไม่ผ่าน** (Vitest 115 + E2E ในเครื่อง 14 + E2E production 14) — E2E ในเครื่องรันซ้ำ 19:05:07 หลังเพิ่มเทสต์ Dashboard แสดงแคลอรี่ใหม่หลังจบเซสชัน
 
 > **เปลี่ยนจากรอบ 2026-09-26**: ตัวเลือกคลิปเปลี่ยนจาก Gemini เป็น Claude (`claude-haiku-5-5`) เมื่อ 2026-12-13,
 > เพิ่ม `noStore.test.ts` (1 ข้อ) และ `client/src/services/api.test.ts` (3 ข้อ) เมื่อ 2026-12-15 และ `planner-day-status`
@@ -283,7 +283,7 @@ YouTube Data API และ `pickBestVideo` (Claude) ถูก stub เทสต�
 
 ## ข้อที่ไม่ผ่าน
 
-**ไม่มี**: ทั้ง 141 ข้อผ่านทั้งหมดในรอบล่าสุด (2026-12-15) ข้อที่เคยไม่ผ่านในรอบ 2026-09-26 แก้แล้วทั้งหมด ดูหมายเหตุในหัวข้อสรุปผลรวม และ "ข้อที่เคยไม่ผ่าน" ใน `smartfit_daily_app/test-results.md`
+**ไม่มี**: ทั้ง 143 ข้อผ่านทั้งหมดในรอบล่าสุด (2026-12-15) ข้อที่เคยไม่ผ่านในรอบ 2026-09-26 แก้แล้วทั้งหมด ดูหมายเหตุในหัวข้อสรุปผลรวม และ "ข้อที่เคยไม่ผ่าน" ใน `smartfit_daily_app/test-results.md`
 
 ## ข้อสังเกต / สิ่งที่ยังไม่ได้ทดสอบ
 

@@ -53,3 +53,31 @@ test('10-minute session stays under the target → incomplete, streak 0 (TC-PLN-
   await expect.poll(todayLog).toMatchObject({ accumulatedKcal: 60, completionStatus: 'incomplete' });
   expect((await api<{ currentStreakDays: number }>(idToken, 'GET', '/streak')).body.currentStreakDays).toBe(0);
 });
+
+test('dashboard shows the new calories right after "เสร็จสิ้น", without a reload (read-your-writes)', async ({ page }) => {
+  // The client posts the finished session without awaiting it (NFR-02) and
+  // lets the user leave the result screen at once. Hold that POST back so
+  // the dashboard's GET /logs/{today} is issued while it is still in flight —
+  // the race that used to leave the ring at 0 until a reload.
+  const order: string[] = [];
+  await page.route('**/api/workouts/sessions/*/complete', async (route) => {
+    order.push('complete:sent');
+    await new Promise((r) => setTimeout(r, 1_500));
+    await route.continue();
+  });
+  page.on('response', (res) => {
+    if (/\/api\/workouts\/sessions\/[^/]+\/complete$/.test(res.url())) order.push('complete:done');
+  });
+  page.on('request', (req) => {
+    if (req.url().endsWith(`/api/logs/${todayIso()}`)) order.push('logs:sent');
+  });
+
+  await runSession(page, 10); // 60 kcal
+  order.length = 0; // keep only what happens from here on
+  await page.getByText('เสร็จสิ้น', { exact: true }).click(); // immediately
+  await expect(page).toHaveURL(/\/$/);
+
+  const ring = page.getByText('/ 180 kcal', { exact: true }).locator('..');
+  await expect(ring).toHaveText('60/ 180 kcal');
+  expect(order.indexOf('logs:sent')).toBeGreaterThan(order.indexOf('complete:done'));
+});
