@@ -49,6 +49,6 @@ test('set today as Cheat/Rest Day → day counts as completed, streak 1 (TC-PLN-
   await expect.poll(async () => (await todayEntry()).isCheatRest).toBe(true);
   const log = await api<{ completionStatus: string }>(idToken, 'GET', `/logs/${todayIso()}`);
   expect(log.body.completionStatus).toBe('completed');
-  const streak = await api<{ currentStreakDays: number }>(idToken, 'GET', '/streak');
-  expect(streak.body.currentStreakDays).toBe(1);
+  // The server recomputes the streak after it writes the day status, so poll rather than read once.
+  await expect.poll(async () => (await api<{ currentStreakDays: number }>(idToken, 'GET', '/streak')).body.currentStreakDays).toBe(1);
 });

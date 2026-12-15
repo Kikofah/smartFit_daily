@@ -3,7 +3,7 @@
  * `vi.mock('<path>/firebaseAdmin', () => import('<path>/test/fakeFirebase'))`.
  *
  * Implements only the slice of the Firestore/Auth Admin SDK the routes
- * actually call (doc get/set/delete, collection get/doc/where/orderBy/limit,
+ * actually call (doc get/set/delete, collection get/doc/where/orderBy/limit, runTransaction,
  * verifyIdToken, getUserByEmail, generatePasswordResetLink) — it is not a
  * general emulator, and it doesn't evaluate firestore.rules (the Admin SDK
  * bypasses rules anyway).
@@ -85,7 +85,28 @@ function query(collectionPath: string, filters: Filter[] = [], order?: { field: 
   };
 }
 
+type DocRef = ReturnType<typeof docRef>;
+
+/**
+ * Minimal transaction: reads see the store as it is, writes are buffered and
+ * applied together when the callback returns (Firestore requires every read
+ * before the first write, and the routes follow that). Callbacks run one at a
+ * time, so two concurrent transactions behave as if one retried after the other.
+ */
+let txQueue: Promise<unknown> = Promise.resolve();
+function runTransaction<T>(fn: (tx: { get: (ref: DocRef) => ReturnType<DocRef['get']>; set: (ref: DocRef, data: Data, options?: { merge?: boolean }) => void }) => Promise<T>): Promise<T> {
+  const run = txQueue.then(async () => {
+    const writes: (() => Promise<void>)[] = [];
+    const result = await fn({ get: (ref) => ref.get(), set: (ref, data, options) => void writes.push(() => ref.set(data, options)) });
+    for (const w of writes) await w();
+    return result;
+  });
+  txQueue = run.catch(() => {});
+  return run;
+}
+
 export const db = {
+  runTransaction,
   doc: (path: string) => docRef(path),
   collection: (path: string) => ({
     ...query(path),

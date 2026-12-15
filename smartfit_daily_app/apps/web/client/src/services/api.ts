@@ -11,6 +11,17 @@ import { auth } from './firebase';
  */
 const pendingWrites = new Set<Promise<unknown>>();
 
+/** The server answered, with an error status. A failed fetch (no answer at all) throws a TypeError instead. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const method = (init?.method ?? 'GET').toUpperCase();
   if (method === 'GET') {
@@ -46,7 +57,7 @@ async function send<T>(path: string, init?: RequestInit): Promise<T> {
 
   if (!res.ok) {
     const body = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error(body.error ?? `Request to ${path} failed (${res.status})`);
+    throw new ApiError(body.error ?? `Request to ${path} failed (${res.status})`, res.status);
   }
 
   if (res.status === 204) return undefined as T;

@@ -26,8 +26,12 @@ async function runSession(page: import('@playwright/test').Page, minutes: number
   await expect(page).toHaveURL(/\/workout\/result$/);
 }
 
+async function streakDays() {
+  return (await api<{ currentStreakDays: number }>(idToken, 'GET', '/streak')).body.currentStreakDays;
+}
+
 async function todayLog() {
-  return (await api<{ accumulatedKcal: number; completionStatus: string }>(idToken, 'GET', `/logs/${todayIso()}`)).body;
+  return (await api<{ accumulatedKcal: number; minutesExercised: number; completionStatus: string }>(idToken, 'GET', `/logs/${todayIso()}`)).body;
 }
 
 test('31-minute session reaches the 180 kcal target → completed, streak 1 (TC-PLN-3-001/002)', async ({ page }) => {
@@ -38,7 +42,7 @@ test('31-minute session reaches the 180 kcal target → completed, streak 1 (TC-
 
   // The complete call is fire-and-forget from the client (NFR-02), so poll.
   await expect.poll(todayLog).toMatchObject({ accumulatedKcal: 186, completionStatus: 'completed' });
-  expect((await api<{ currentStreakDays: number }>(idToken, 'GET', '/streak')).body.currentStreakDays).toBe(1);
+  await expect.poll(streakDays).toBe(1); // recomputed after the log is written — poll, don't read once
 
   await page.getByText('เสร็จสิ้น', { exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
@@ -51,7 +55,7 @@ test('10-minute session stays under the target → incomplete, streak 0 (TC-PLN-
   await expect(page.getByText('60 kcal')).toBeVisible();
 
   await expect.poll(todayLog).toMatchObject({ accumulatedKcal: 60, completionStatus: 'incomplete' });
-  expect((await api<{ currentStreakDays: number }>(idToken, 'GET', '/streak')).body.currentStreakDays).toBe(0);
+  await expect.poll(streakDays).toBe(0);
 });
 
 test('dashboard shows the new calories right after "เสร็จสิ้น", without a reload (read-your-writes)', async ({ page }) => {
@@ -80,4 +84,33 @@ test('dashboard shows the new calories right after "เสร็จสิ้น"
   const ring = page.getByText('/ 180 kcal', { exact: true }).locator('..');
   await expect(ring).toHaveText('60/ 180 kcal');
   expect(order.indexOf('logs:sent')).toBeGreaterThan(order.indexOf('complete:done'));
+});
+
+test('network drops while saving the result → kept on the device through a reload, synced once when back (AC-PLN-3-05 / TC-PLN-3-007)', async ({ page }) => {
+  // Only the result upload fails; the page itself still loads, so it can be reloaded "offline".
+  await page.route('**/api/workouts/sessions/*/complete', (route) => route.abort('internetdisconnected'));
+  const pending = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('smartfit.sessionResults.') && localStorage.getItem(k)).length);
+
+  await runSession(page, 10); // 60 kcal
+  await expect(page.getByText('60 kcal')).toBeVisible(); // result screen still answers at once (NFR-02)
+  await page.getByText('เสร็จสิ้น', { exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+
+  expect(await pending()).toBe(1);
+  expect((await api(idToken, 'GET', `/logs/${todayIso()}`)).body).not.toMatchObject({ accumulatedKcal: 60 });
+
+  await page.reload(); // the sync on start fails again — the result must survive it
+  await expect(page.getByText('/ 180 kcal', { exact: true })).toBeVisible();
+  expect(await pending()).toBe(1);
+
+  await page.unroute('**/api/workouts/sessions/*/complete');
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect.poll(todayLog).toMatchObject({ accumulatedKcal: 60, minutesExercised: 10, completionStatus: 'incomplete' });
+  await expect.poll(pending).toBe(0);
+
+  // Counted once: another online event and a reload add nothing.
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await page.reload();
+  await expect(page.getByText('/ 180 kcal', { exact: true }).locator('..')).toHaveText('60/ 180 kcal');
+  expect((await todayLog()).accumulatedKcal).toBe(60);
 });

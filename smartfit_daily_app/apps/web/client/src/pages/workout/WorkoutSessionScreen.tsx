@@ -4,7 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { Button } from '../../components/Button';
 import { IconPlay } from '../../components/Icon';
-import { api } from '../../services/api';
+import { auth } from '../../services/firebase';
+import { saveSessionResult } from '../../services/sessionResults';
 import { workoutDraft } from '../../store/workoutDraft';
 import { colors, spacing, typography } from '../../constants/theme';
 import { workoutSessionScreenStyles as styles } from './styles';
@@ -137,11 +138,16 @@ export default function WorkoutSessionScreen() {
     const metValue = MET_TABLE[video!.activityType][video!.intensity];
     const calculatedKcal = computeMetCalorieBurnKcal(metValue, workoutDraft.weightKg ?? 60, actualDurationMinutes);
 
-    if (workoutDraft.sessionId) {
-      // Optimistic: feedback within 250ms (NFR-02) — don't block navigation on this round trip.
-      api
-        .post(`/workouts/sessions/${workoutDraft.sessionId}/complete`, { actualDurationMinutes, metValue, calculatedKcal })
-        .catch(() => {});
+    const uid = auth.currentUser?.uid;
+    if (workoutDraft.sessionId && uid) {
+      // Optimistic: feedback within 250ms (NFR-02) — don't block navigation on
+      // this round trip. The result is kept on the device until the server
+      // confirms it and resent otherwise, so a dropped network doesn't lose it (NFR-08).
+      void saveSessionResult(uid, {
+        sessionId: workoutDraft.sessionId,
+        body: { actualDurationMinutes, metValue, calculatedKcal },
+        finishedAt: new Date().toISOString(),
+      });
     }
     navigate('/workout/result', { replace: true, state: { calculatedKcal } });
   }

@@ -22,6 +22,7 @@ Static checks รอบนี้: `npm run typecheck` (ทุก workspace) ไ�
 |---|---|---|
 | 5 | 2026-12-15 18:58–18:59 | unit 115/115, E2E ในเครื่อง 12/12, E2E production 14/14 (กับ `00009-z6f`) — เทสต์ใหม่ 4 ข้อ: `noStore.test.ts` 1 ข้อ และ `client/src/services/api.test.ts` 3 ข้อ |
 | 5a | 2026-12-15 19:05 | เพิ่ม E2E ในเครื่อง `logging.spec.ts` › dashboard shows the new calories right after "เสร็จสิ้น" → E2E ในเครื่อง 14/14 (ยืนยันแล้วว่าข้อนี้ไม่ผ่านถ้าปิดการแก้ใน `api.ts`: Dashboard ค้างที่ `0/ 180 kcal`) |
+| 6 | 2026-12-15 20:09–20:20 | แก้โค้ดให้ผ่าน AC-PLN-3-05 (ยังไม่ deploy): unit **124/124** (18 ไฟล์ — เพิ่ม `client/src/services/sessionResults.test.ts` 6 ข้อ และ 3 ข้อใน `exertion-calorie/index.test.ts`), E2E ในเครื่อง **16/16** ติดกัน 3 รอบ (เพิ่ม `logging.spec.ts` › network drops while saving the result 2 ข้อ — ยืนยันแล้วว่าไม่ผ่านกับโค้ดเดิม) typecheck/lint ผ่าน — รอบแรกมี 1 ข้อไม่ผ่านแบบสุ่ม (TC-PLN-2-001 / TC-PLN-3-001 อ่าน streak ครั้งเดียวก่อน server คำนวณเสร็จ) แก้เทสต์ให้ poll แทน ไม่ได้มาจากโค้ดที่แก้ |
 
 #### 2026-09-26
 

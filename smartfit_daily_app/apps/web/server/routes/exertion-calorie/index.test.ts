@@ -72,4 +72,24 @@ describe('POST /api/workouts/sessions/:sessionId/complete (REC-2 / REQ-05, PLN-3
       completionStatus: 'completed',
     });
   });
+
+  it('AC-PLN-3-05 — the same result sent again (resend after a lost reply) is counted once', async () => {
+    expect((await complete('sess_1', 300, 25)).status).toBe(204);
+    expect((await complete('sess_1', 300, 25)).status).toBe(204);
+    expect(fake.read(`${base}/dailyLogs/${TODAY}`)).toMatchObject({ minutesExercised: 25, accumulatedKcal: 300, completionStatus: 'incomplete' });
+  });
+
+  it('AC-PLN-3-05 — two sends of the same result arriving together are counted once', async () => {
+    const [a, b] = await Promise.all([complete('sess_1', 300, 25), complete('sess_1', 300, 25)]);
+    expect([a.status, b.status]).toEqual([204, 204]);
+    expect(fake.read(`${base}/dailyLogs/${TODAY}`)).toMatchObject({ minutesExercised: 25, accumulatedKcal: 300 });
+  });
+
+  it('AC-PLN-3-05 — a result synced after midnight goes to the day the session started', async () => {
+    fake.seed(`${base}/workoutSessions/sess_late`, { status: 'in_progress', startedAt: '2026-09-22T23:40:00.000Z' });
+    expect((await complete('sess_late', 520, 30)).status).toBe(204); // arrives 2026-09-23
+    expect(fake.read(`${base}/dailyLogs/2026-09-22`)).toMatchObject({ accumulatedKcal: 520, completionStatus: 'completed' });
+    expect(fake.read(`${base}/dailyLogs/${TODAY}`)).toBeUndefined();
+    expect(fake.read(`${base}/workoutSessions/sess_late`)).toMatchObject({ status: 'completed', logDate: '2026-09-22' });
+  });
 });
