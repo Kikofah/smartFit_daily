@@ -31,7 +31,7 @@ PLN-2-001/002/006 (2) test case ที่ต้องการความแม
 
 - [PLN-1 — ปฏิทินวางแผนรายสัปดาห์](#pln-1--ปฏิทินวางแผนรายสัปดาห์) — TC-PLN-1-001 ถึง 005
 - [PLN-2 — โหมด Cheat Day / Rest Day](#pln-2--โหมด-cheat-day--rest-day) — TC-PLN-2-001 ถึง 006
-- [PLN-3 — บันทึกผลรายวัน (all-or-nothing)](#pln-3--บันทึกผลรายวัน-all-or-nothing) — TC-PLN-3-001 ถึง 006
+- [PLN-3 — บันทึกผลรายวัน (all-or-nothing)](#pln-3--บันทึกผลรายวัน-all-or-nothing) — TC-PLN-3-001 ถึง 007
 - [PLN-4 — ติดตาม Streak ต่อเนื่อง](#pln-4--ติดตาม-streak-ต่อเนื่อง) — TC-PLN-4-001 ถึง 004
 
 ---
@@ -210,7 +210,7 @@ Prototype: [08-weekly-planner.html](../../../02-design/01-prototypes/v1/08-weekl
 ## PLN-3 — บันทึกผลรายวัน (all-or-nothing)
 
 Feature: [backlog.md#pln-3](../../../01-requirements/backlog.md) · REQ-10 ·
-AC: [AC-PLN-3-01, AC-PLN-3-02, AC-PLN-3-03, AC-PLN-3-04](../../../01-requirements/acceptance-criteria.md#pln-3--บันทึกผลรายวัน-all-or-nothing) ·
+AC: [AC-PLN-3-01, AC-PLN-3-02, AC-PLN-3-03, AC-PLN-3-04, AC-PLN-3-05](../../../01-requirements/acceptance-criteria.md#pln-3--บันทึกผลรายวัน-all-or-nothing) ·
 Journey: [user-journeys.md#pln-3](../../../02-design/01-prototypes/user-journeys.md#pln-3--บันทึกผลรายวันเมื่อครบเป้าหมาย-req-10) ·
 Prototype: [07-workout-result.html](../../../02-design/01-prototypes/v1/07-workout-result.html)
 
@@ -285,6 +285,17 @@ Prototype: [07-workout-result.html](../../../02-design/01-prototypes/v1/07-worko
 | Expected Result | ขั้น 2: หน้าผลแสดง 150 kcal ภายใน 250ms โดยไม่รอ network (NFR-02)<br>ขั้น 4: Calorie Ring แสดง **350 / 500 kcal** (200 + 150) — ต้องไม่แสดง 200 / 500 kcal ค้างไว้ และระบบขอข้อมูล log ของวันนี้หลังการบันทึกผลเสร็จแล้วเท่านั้น |
 | Test Data | เป้าหมายวันนี้ = 500 kcal, แคลอรี่สะสมก่อนเซสชัน = 200 kcal, แคลอรี่ของเซสชันนี้ = 150 kcal, ความหน่วงของการบันทึกผล = 1.5 วินาที |
 | References | REQ-10, NFR-02 · AC-PLN-3-04 · [user-journeys.md#pln-3](../../../02-design/01-prototypes/user-journeys.md#pln-3--บันทึกผลรายวันเมื่อครบเป้าหมาย-req-10) ขั้นตอน 6 และ Alt/Edge Case ข้อ 3 (NFR-02) · automated: `e2e-local/logging.spec.ts` (ดูตารางด้านล่าง) และ unit test `client/src/services/api.test.ts` |
+
+### TC-PLN-3-007 — network หลุดตอนบันทึกผล ผลของเซสชันไม่หาย และ sync เมื่อเชื่อมต่อได้ (เพิ่ม 2026-12-15)
+
+| ฟิลด์ | รายละเอียด |
+|---|---|
+| Test Case Name | log ของเซสชันที่บันทึกไม่สำเร็จเพราะ network ไม่เสถียร ถูกเก็บในเครื่องแล้ว sync ภายหลังครั้งเดียว |
+| Pre-condition | ผู้ใช้มีเป้าหมายแคลอรี่วันนี้ = 500 kcal วันนี้ไม่ใช่ Cheat/Rest Day log ของวันนี้มีแคลอรี่สะสม 200 kcal (สถานะ "ไม่ครบเป้าหมาย") กำลังเล่นเซสชันที่สอง |
+| Test Steps | 1. ออกกำลังกายจนได้ 350 kcal ในเซสชันนี้ (30 นาที)<br>2. ตัด network ของเครื่อง แล้วกด "จบเซสชัน" (การบันทึกผลส่งไม่สำเร็จ)<br>3. ขณะยังไม่มี network โหลดหน้าเว็บใหม่<br>4. เปิด network กลับมา แล้วรอให้แอป sync<br>5. ตรวจ log ของวันนี้ในระบบ |
+| Expected Result | ขั้น 3: ผลของเซสชันนี้ (30 นาที, 350 kcal) ยังอยู่ในเครื่อง ไม่หายหลังโหลดหน้าใหม่<br>ขั้น 5: log ของวันนี้มีแคลอรี่สะสม **550 kcal** (200 + 350) สถานะ "ครบเป้าหมาย" — เซสชันนี้ถูกนับ**ครั้งเดียว** (ไม่ใช่ 900 kcal) และ streak คำนวณตามสถานะนี้ (PLN-4) |
+| Test Data | เป้าหมายวันนี้ = 500 kcal, แคลอรี่สะสมก่อนเซสชัน = 200 kcal, เซสชันนี้ = 30 นาที / 350 kcal, ช่วงที่ไม่มี network = ตั้งแต่ก่อนกด "จบเซสชัน" จนหลังโหลดหน้าใหม่ |
+| References | REQ-10, NFR-08 · AC-PLN-3-05 · [user-journeys.md#pln-3](../../../02-design/01-prototypes/user-journeys.md#pln-3--บันทึกผลรายวันเมื่อครบเป้าหมาย-req-10) Alt/Edge Case ข้อ 3 (NFR-08) · ยังไม่มี automated test และ ณ 2026-12-15 คาดว่า**ไม่ผ่าน** กับโค้ดปัจจุบัน (ส่งผลครั้งเดียวแล้วทิ้ง error ดูหมายเหตุใต้ AC-PLN-3-05) · ไม่ครอบคลุม offline เต็มรูปแบบ (ยังเป็น open point ของ NFR doc) |
 
 ---
 
@@ -370,9 +381,9 @@ TC-PLN-1-005 ยังไม่มี E2E มีเฉพาะ API test (ดู
 |---|---|---|---|
 | PLN-1 | 3 | 5 | TC-PLN-1-001 ถึง 005 (AC-PLN-1-02 มี 2 test case: TC-PLN-1-003, TC-PLN-1-005) |
 | PLN-2 | 4 | 6 | TC-PLN-2-001 ถึง 006 |
-| PLN-3 | 4 | 6 | TC-PLN-3-001 ถึง 006 |
+| PLN-3 | 5 | 7 | TC-PLN-3-001 ถึง 007 |
 | PLN-4 | 3 | 4 | TC-PLN-4-001 ถึง 004 |
-| **รวม** | **14** | **21** | |
+| **รวม** | **15** | **22** | |
 
 ---
 
