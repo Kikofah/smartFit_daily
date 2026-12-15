@@ -31,7 +31,7 @@ PLN-2-001/002/006 (2) test case ที่ต้องการความแม
 
 - [PLN-1 — ปฏิทินวางแผนรายสัปดาห์](#pln-1--ปฏิทินวางแผนรายสัปดาห์) — TC-PLN-1-001 ถึง 005
 - [PLN-2 — โหมด Cheat Day / Rest Day](#pln-2--โหมด-cheat-day--rest-day) — TC-PLN-2-001 ถึง 006
-- [PLN-3 — บันทึกผลรายวัน (all-or-nothing)](#pln-3--บันทึกผลรายวัน-all-or-nothing) — TC-PLN-3-001 ถึง 005
+- [PLN-3 — บันทึกผลรายวัน (all-or-nothing)](#pln-3--บันทึกผลรายวัน-all-or-nothing) — TC-PLN-3-001 ถึง 006
 - [PLN-4 — ติดตาม Streak ต่อเนื่อง](#pln-4--ติดตาม-streak-ต่อเนื่อง) — TC-PLN-4-001 ถึง 004
 
 ---
@@ -210,7 +210,7 @@ Prototype: [08-weekly-planner.html](../../../02-design/01-prototypes/v1/08-weekl
 ## PLN-3 — บันทึกผลรายวัน (all-or-nothing)
 
 Feature: [backlog.md#pln-3](../../../01-requirements/backlog.md) · REQ-10 ·
-AC: [AC-PLN-3-01, AC-PLN-3-02, AC-PLN-3-03](../../../01-requirements/acceptance-criteria.md#pln-3--บันทึกผลรายวัน-all-or-nothing) ·
+AC: [AC-PLN-3-01, AC-PLN-3-02, AC-PLN-3-03, AC-PLN-3-04](../../../01-requirements/acceptance-criteria.md#pln-3--บันทึกผลรายวัน-all-or-nothing) ·
 Journey: [user-journeys.md#pln-3](../../../02-design/01-prototypes/user-journeys.md#pln-3--บันทึกผลรายวันเมื่อครบเป้าหมาย-req-10) ·
 Prototype: [07-workout-result.html](../../../02-design/01-prototypes/v1/07-workout-result.html)
 
@@ -274,6 +274,17 @@ Prototype: [07-workout-result.html](../../../02-design/01-prototypes/v1/07-worko
 | Expected Result | ระบบข้ามขั้นตอนเปรียบเทียบแคลอรี่จริง/เป้าหมายและการสร้าง log ของ PLN-3 ทั้งหมด สถานะของวันนั้น ("ครบเป้าหมาย") ถูกกำหนดโดย PLN-2 แทน ไม่มีการสร้าง log แบบ all-or-nothing ซ้ำ |
 | Test Data | วันนี้ = Rest Day (ตั้งไว้ล่วงหน้าผ่าน PLN-2), ไม่มีแคลอรี่เผาผลาญจริงจาก REC-2 ให้เทียบ |
 | References | REQ-09, REQ-10 · AC-PLN-3-03 · [user-journeys.md#pln-3](../../../02-design/01-prototypes/user-journeys.md#pln-3--บันทึกผลรายวันเมื่อครบเป้าหมาย-req-10) Alt/Edge Case ข้อ 2 |
+
+### TC-PLN-3-006 — กลับ Dashboard ทันทีหลังจบเซสชัน Calorie Ring แสดงแคลอรี่สะสมที่รวมเซสชันนี้ (เพิ่ม 2026-12-15)
+
+| ฟิลด์ | รายละเอียด |
+|---|---|
+| Test Case Name | บันทึกผลแบบ optimistic แล้ว Dashboard ไม่แสดงค่าเก่าระหว่างที่การบันทึกยังไม่เสร็จ |
+| Pre-condition | ผู้ใช้มีเป้าหมายแคลอรี่วันนี้ = 500 kcal วันนี้ไม่ใช่ Cheat/Rest Day เล่นเซสชันแรกของวันนี้ไปแล้ว ได้ 200 kcal (Dashboard แสดง 200 / 500 kcal) การเชื่อมต่อกับระบบช้า: การบันทึกผลแต่ละครั้งใช้เวลาตอบกลับ ≥ 1.5 วินาที |
+| Test Steps | 1. ผู้ใช้เริ่มเซสชันที่สองแล้วออกกำลังกายจนได้ 150 kcal<br>2. กด "จบเซสชัน"<br>3. ที่หน้าผล กด "เสร็จสิ้น" ทันที (ก่อนการบันทึกผลจะตอบกลับ)<br>4. ดู Calorie Ring บน Daily Dashboard โดยไม่โหลดหน้าใหม่ |
+| Expected Result | ขั้น 2: หน้าผลแสดง 150 kcal ภายใน 250ms โดยไม่รอ network (NFR-02)<br>ขั้น 4: Calorie Ring แสดง **350 / 500 kcal** (200 + 150) — ต้องไม่แสดง 200 / 500 kcal ค้างไว้ และระบบขอข้อมูล log ของวันนี้หลังการบันทึกผลเสร็จแล้วเท่านั้น |
+| Test Data | เป้าหมายวันนี้ = 500 kcal, แคลอรี่สะสมก่อนเซสชัน = 200 kcal, แคลอรี่ของเซสชันนี้ = 150 kcal, ความหน่วงของการบันทึกผล = 1.5 วินาที |
+| References | REQ-10, NFR-02 · AC-PLN-3-04 · [user-journeys.md#pln-3](../../../02-design/01-prototypes/user-journeys.md#pln-3--บันทึกผลรายวันเมื่อครบเป้าหมาย-req-10) ขั้นตอน 6 และ Alt/Edge Case ข้อ 3 (NFR-02) · automated: `e2e-local/logging.spec.ts` (ดูตารางด้านล่าง) และ unit test `client/src/services/api.test.ts` |
 
 ---
 
@@ -346,6 +357,7 @@ desktop และมือถือ (Pixel 7) เพิ่ม 2026-09-26
 | TC-PLN-2-001 | `planner.spec.ts` "set today as Cheat/Rest Day" — เปิดสวิตช์ Cheat/Rest วันนี้ → log `completed`, streak 1 | สวิตช์ในแอปจริงรวม Cheat Day/Rest Day เป็นอันเดียว (TC-PLN-2-002 จึงไม่แยก) |
 | TC-PLN-3-002 | `logging.spec.ts` "31-minute session reaches the 180 kcal target" — 186/180 kcal (103%) → `completed` | เกินเป้าเล็กน้อย ไม่ใช่ "เกินไปมาก" แบบ TC |
 | TC-PLN-3-004 | `logging.spec.ts` "10-minute session stays under the target" — 60/180 kcal (33%) → `incomplete` | ตัวเลขต่างจาก TC แต่เป็นกรณี well below เหมือนกัน |
+| TC-PLN-3-006 | `logging.spec.ts` "dashboard shows the new calories right after เสร็จสิ้น, without a reload" (เพิ่ม 2026-12-15) — หน่วง `POST …/complete` 1.5 วินาที เล่น 10 นาที กด "เสร็จสิ้น" ทันที → ring `60/ 180 kcal` และ `GET /logs/{today}` ส่งหลัง POST เสร็จ | ไม่มีแคลอรี่สะสมก่อนเซสชัน (0 → 60) และไม่ได้วัดเวลา 250ms ของหน้าผล ยืนยันแล้วว่าไม่ผ่านถ้าปิดการแก้ใน `client/src/services/api.ts` |
 | PLN-4 (บางส่วน) | `logging.spec.ts` ทั้ง 2 เทสต์ — streak 1 หลังครบเป้าวันแรก, streak 0 เมื่อวันนี้ไม่ครบ | ครอบคลุมแค่วันเดียว ไม่ได้ทดสอบการนับต่อเนื่องหลายวันแบบ TC-PLN-4-001 (ตัวนั้นมี unit test ที่ `server/domain/streak.test.ts`) |
 
 TC-PLN-1-005 ยังไม่มี E2E มีเฉพาะ API test (ดู References ของ TC)
@@ -358,9 +370,9 @@ TC-PLN-1-005 ยังไม่มี E2E มีเฉพาะ API test (ดู
 |---|---|---|---|
 | PLN-1 | 3 | 5 | TC-PLN-1-001 ถึง 005 (AC-PLN-1-02 มี 2 test case: TC-PLN-1-003, TC-PLN-1-005) |
 | PLN-2 | 4 | 6 | TC-PLN-2-001 ถึง 006 |
-| PLN-3 | 3 | 5 | TC-PLN-3-001 ถึง 005 |
+| PLN-3 | 4 | 6 | TC-PLN-3-001 ถึง 006 |
 | PLN-4 | 3 | 4 | TC-PLN-4-001 ถึง 004 |
-| **รวม** | **13** | **20** | |
+| **รวม** | **14** | **21** | |
 
 ---
 

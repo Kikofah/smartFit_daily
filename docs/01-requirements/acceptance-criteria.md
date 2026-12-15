@@ -538,6 +538,22 @@ Spec: [01-spec/20260823-03-planner-logging.md](01-spec/20260823-03-planner-loggi
 - **Then**: ระบบข้ามขั้นตอนเปรียบเทียบแคลอรี่/สร้าง log ของ PLN-3 ทั้งหมด สถานะของวันนั้นถูกกำหนดโดย PLN-2 แทน
 - Prototype: [05-daily-dashboard.html](../02-design/01-prototypes/v1/05-daily-dashboard.html)
 
+#### AC-PLN-3-04 — บันทึกผลแบบ optimistic: feedback ทันที และ Dashboard แสดงแคลอรี่สะสมที่รวมเซสชันนี้แล้ว (REQ-10, NFR-02)
+- **Given**: ผู้ใช้กำลังออกกำลังกายตามวิดีโอ วันนี้ไม่ใช่ Cheat/Rest Day และมีแคลอรี่สะสมของวันนี้จากเซสชันก่อนหน้าอยู่แล้ว
+  (หรือเป็น 0)
+- **When**: ผู้ใช้กด "จบเซสชัน" แล้วกลับไปหน้า Daily Dashboard ทันที ขณะที่การบันทึกผลยังส่งไปถึงระบบไม่เสร็จ
+- **Then**: หน้าผลแสดงแคลอรี่ของเซสชันนี้ภายใน 250ms โดยไม่รอ network response (NFR-02) และเมื่อถึง Daily Dashboard
+  Calorie Ring แสดงแคลอรี่สะสมของวันนี้ที่**รวมเซสชันนี้แล้ว** โดยผู้ใช้ไม่ต้องโหลดหน้าใหม่ — ไม่แสดงค่าก่อนบันทึก
+  (journey PLN-3 ขั้นที่ 6 "อัปเดตสถิติรวมของผู้ใช้")
+- Prototype: [07-workout-result.html](../02-design/01-prototypes/v1/07-workout-result.html) →
+  [05-daily-dashboard.html](../02-design/01-prototypes/v1/05-daily-dashboard.html)
+
+> ที่มา (ยืนยันกับผู้ใช้ 2026-12-15): scenario นี้ครอบคลุม Alt/Edge Case "แสดง feedback ทาง UI ทันทีภายใน 250ms
+> แบบ optimistic UI (NFR-02)" ของ PLN-3 ใน `user-journeys.md` ซึ่งก่อนหน้านี้ยังไม่มี AC รวมกับขั้นที่ 6 ส่วน
+> "Dashboard ต้องไม่แสดงค่าเก่า" เป็นการตีความต่อจากสองข้อนี้ ไม่ได้เขียนไว้ตรง ๆ ใน upstream — มาจากบั๊กจริงที่พบ
+> 2026-12-15 (Dashboard แสดง 0 kcal หลังจบเซสชันจนกว่าจะ reload) ส่วน local persistence ก่อน sync (NFR-08)
+> ในข้อเดียวกันยังไม่มี AC
+
 ### PLN-4 — ติดตาม Streak ต่อเนื่อง (strict, ไม่มี partial credit)
 
 #### AC-PLN-4-01 — วันที่ครบเป้าหมายต่อเนื่อง (จาก log จริงหรือ Cheat/Rest Day) นับ streak ต่อเนื่อง (REQ-09, REQ-10)
@@ -950,13 +966,13 @@ Spec: [01-spec/20260823-04-smart-integrations.md](01-spec/20260823-04-smart-inte
 | REC-4 | 3 |
 | PLN-1 | 3 |
 | PLN-2 | 4 |
-| PLN-3 | 3 |
+| PLN-3 | 4 (เพิ่ม AC-PLN-3-04 เมื่อ 2026-12-15) |
 | PLN-4 | 3 |
 | INT-0 | 8 (เพิ่ม AC-INT-0-05 ถึง 08 เมื่อ 2026-09-25) |
 | INT-1 | 9 (เพิ่ม AC-INT-1-08/09 boundary 6/7 วัน เมื่อ 2026-09-26) |
 | INT-2 | 2 |
 | INT-3 | 8 (เพิ่ม AC-INT-3-04 ถึง 08 เมื่อ 2026-09-25) |
-| **รวม** | **77** |
+| **รวม** | **78** |
 
 > อัปเดต 2026-08-29: +3 scenario จาก NFR-12/NFR-13 ที่เพิ่มใหม่ (AC-REC-2-04, AC-INT-3-03 จาก NFR-12;
 > AC-INT-1-04 จาก NFR-13) — ดูหมายเหตุข้อยกเว้นที่ต้นไฟล์
@@ -1011,6 +1027,9 @@ Spec: [01-spec/20260823-04-smart-integrations.md](01-spec/20260823-04-smart-inte
 > (ช่องว่าง ตรวจก่อนส่ง), **AC-ONB-0-10** (สาเหตุอื่น ข้อความภาษาไทย ไม่มีข้อความทางเทคนิคดิบ) — ONB-0 จาก 7
 > เป็น **10** scenario รวม scenario จาก 74 เป็น **77** (Feature ID ยังคง 16 ตัวเท่าเดิม) — AC เดิมไม่มีข้อไหน
 > อ้างเลข Step ของ journey จึงไม่กระทบจากการเลื่อน Step เดิม 10–11 เป็น 11–12
+>
+> อัปเดต 2026-12-15: +1 scenario **AC-PLN-3-04** (optimistic UI ของการบันทึกผล + Dashboard แสดงแคลอรี่สะสม
+> ที่รวมเซสชันล่าสุดโดยไม่ต้อง reload) จาก Alt/Edge Case NFR-02 ของ PLN-3 ที่ยังไม่มี AC รวม scenario จาก 77 เป็น **78**
 
 ---
 
